@@ -505,5 +505,5 @@ ssh luoyu 'cd /www/wwwroot/bp-harness && rm -rf src/app/teacher/dashboard src/ap
 3. **容器内边距**：页面外层统一 `px-4 py-6 sm:px-8 sm:py-8`（或 `py-10`）；禁止只写 `px-8`。
 4. **高度自适应**：满屏页面用 `h-[calc(100dvh-3.5rem)] md:h-screen`（手机扣掉顶部条 56px；`dvh` 应对手机浏览器地址栏伸缩），禁止只写 `h-screen`。
 5. **栅格**：`grid` 类必须带手机档——`grid-cols-1 sm:grid-cols-2 lg:grid-cols-3`、统计卡 `grid-cols-2 sm:grid-cols-6`；宽表格外层 `overflow-x-auto` 并给 `<table>` 设 `min-w-[...]`。
-6. **交互**：移动端按钮点击区不小于约 40px；`input/textarea` 字号 ≥ 16px（`text-base sm:text-sm`）防 iOS 聚焦放大（登录页已符合；后续新增输入框注意）。
+6. **交互**：移动端按钮点击区不小于约 40px；`input/textarea/select` 字号 ≥ 16px 防 iOS 聚焦放大——已在 `src/app/globals.css` 用 `@media (max-width: 767px)` 全局规则统一（不包裹 `@layer`，优先于 `text-sm`；桌面保持原字号）。新增输入框无需再单独处理。
 7. **验收**：部署后在线上用 Playwright 以 `375×812` 视口逐页检查 `document.documentElement.scrollWidth <= window.innerWidth`（无横向滚动）并截图；桌面 `1360×900` 复核不回退。学生端优先保手机；教师端/后台以电脑为主，手机能看、表格可滑即可。

@@ -24,3 +24,13 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* 移动端输入框统一 16px（2026-12-31）：iOS Safari 在聚焦小于 16px 的输入框时会自动放大页面，
+   导致布局跳动。此规则不包裹在 @layer 里，优先级高于 Tailwind 的 text-sm 工具类；桌面端不受影响。 */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
