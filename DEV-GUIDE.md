@@ -445,7 +445,7 @@ P0-1 券无产出 / P0-2 教师端空壳 / P0-3 无鉴权 / P1-4 AI 无写BP闭�
 
 - 管理后台「模型配置」可增删改通道：`name / baseUrl（OpenAI 兼容，不含 /chat/completions）/ apiKey / model / priority（越小越先用）/ enabled / note`。
 - **新增通道简化（2026-12-31 同日，用户要求「只选供应商 + 填密钥」）**：
-  - 界面只露两项：**模型供应商**下拉 + **API Key**；名称 / 接口地址 / 模型名 / 优先级 / 备注收进「高级选项」。选中供应商即自动带出名称、地址、预设模型（`src/lib/model-presets.ts` 的 `PROVIDER_PRESETS`：百炼 / DeepSeek 官方 / 火山方舟 / Kimi / 智谱，另加「其他（手动填写）」）。
+  - 界面只露两项：**模型供应商**下拉 + **API Key**；名称 / 接口地址 / 模型名 / 优先级 / 备注收进「高级选项」。选中供应商即自动带出名称、地址、预设模型（`src/lib/model-presets.ts` 的 `PROVIDER_PRESETS`：百炼 / DeepSeek 官方 / 硅基流动 / 火山方舟 / Kimi / 智谱，另加「其他（手动填写）」）。
   - 保存时服务端（`POST /api/admin/channels` → `resolveChannelModel()`）拿 Key 去问平台 `GET {baseUrl}/models`：**填的模型名在列表里就沿用；不在列表里（如把 deepseek 写成模型名）自动换成列表里挑出的可用模型**，前端提示「已自动改为 xxx」；Key 401/403 直接拒绝保存并提示；平台不开 `/models` 时退回填写值/预设默认模型。
   - 挑模型的规则见 `pickModel()`：先按供应商 `prefer` 正则，再按通用打分（快模型 flash/turbo 22 分 > plus/chat 20 > pro/max 8；预览版 -6、思考/推理模型 -15；同分取名字最短的）。`NON_CHAT_RE` 排除向量/语音/生图/审核/翻译/代码/文档研究等非通用对话模型。⚠️ 改此规则改的是「学生实际用哪个模型」，改完用真实 `/models` 列表回放验证（见下）。
   - 表单里原来那个「测试连接」按钮已去掉（用户嫌麻烦）；**已保存通道的「测试连接」按钮保留**。`PATCH` 只在 provider / model / apiKey 变动时才查平台模型列表（启停、备注不发网络请求）。
@@ -457,7 +457,8 @@ P0-1 券无产出 / P0-2 教师端空壳 / P0-3 无鉴权 / P1-4 AI 无写BP闭�
   - `rate`（429）、`server`（5xx）、`network` → 同通道退避重试 1 次，仍失败再换；
   - 全部失败：返回逐条原因 +「请老师到管理后台 /admin/models 更换通道」的可执行提示。
 - 新增通道保存时已自动向平台查询模型列表（等于做了一次连通性+密钥校验）；已保存通道仍可在列表里点「测试连接」（`POST /api/admin/channels/test`，发 `max_tokens:1` 的最小请求）复查。
-- 后台只允许填 OpenAI 兼容端点（百炼 / DeepSeek / 豆包方舟 / Kimi / 智谱等），不要假设某一家特有协议。
+- 后台只允许填 OpenAI 兼容端点（百炼 / DeepSeek / 硅基流动 / 豆包方舟 / Kimi / 智谱等），不要假设某一家特有协议。
+- **硅基流动 SiliconFlow（2026-12-31 接入）**：`baseUrl=https://api.siliconflow.cn/v1`，`GET /v1/models` 与 OpenAI 兼容（需带 Key，无 Key 返回 401 `Token is invalid`）；模型名带组织前缀，如 `deepseek-ai/DeepSeek-V4.1-Flash`（另有 `-1017`/`-1214` 日期版本）。预设 `prefer` 依次精确锚定 `deepseek-ai/DeepSeek-V4.1-Flash` → 其它 `deepseek-ai/*flash` → `deepseek-ai/deepseek*`，再退 Qwen/GLM/Kimi。⚠️ 该平台 DeepSeek 系列**默认开思考**（`enable_thinking` 默认 true，`thinking_budget` 默认 4096），`ai.ts` 对「硅基流动 + deepseek-ai/ 模型」首轮直接带 `enable_thinking: false`（开关名与 DeepSeek 官方端点不同；官方端点用 `thinking:{type:"disabled"}`）；若平台对该参数报 400，会记住并从下一轮起去掉它重发。空回复兜底 `emptyReplyAttempts()` 对硅基流动也把 `enable_thinking=false` 排在最前。
 - ⚠️ **思考型模型空回复（2026-12-31 实测）**：DeepSeek 官方 `deepseek-flash` 默认开思考（返回 `reasoning_content` 再返回 `content`），`max_tokens: 900` 被思考过程吃光时 **HTTP 仍 200**、`finish_reason=length`、`content` 为空 → 原代码直接 `|| "（AI 返回为空，请重试）"` 把空串当正文入库。`ai.ts` 已加兜底 `rescueEmptyReply()`：空回复时依次尝试 `thinking:{type:"disabled"}` → `reasoning_effort:"none"` → `enable_thinking:false` → `max_tokens` 放大到 4096；哪条救回就记进内存 `NO_THINK_CACHE`（按模型名），后续请求直接带该参数（实测 `thinking:{type:"disabled"}` 生效：1.8s、260 字、0 思考 token）。`chat/route.ts` 同时把 `⚠️ …` 与 `（AI 返回为空…` 这类系统兜底文案从历史上下文中过滤（`isSystemFallbackReply`），不再喂给模型。
 
 ### 3. 系统配置（`app_settings`）

@@ -44,6 +44,22 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     keyHint: "platform.deepseek.com → API keys → 创建 API key",
   },
   {
+    key: "siliconflow",
+    label: "硅基流动 SiliconFlow",
+    baseUrl: "https://api.siliconflow.cn/v1",
+    defaultModel: "deepseek-ai/DeepSeek-V4.1-Flash",
+    prefer: [
+      /^deepseek-ai\/DeepSeek-V4\.1-Flash$/i,
+      /^deepseek-ai\/DeepSeek-V4\.1-Flash-\d+$/i,
+      /^deepseek-ai\/.*flash/i,
+      /^deepseek-ai\/deepseek/i,
+      /^Qwen\/Qwen[\d.]*[-.](plus|turbo)$/i,
+      /^zai-org\/GLM-[\d.]*-Flash$/i,
+      /^moonshotai\/Kimi/i,
+    ],
+    keyHint: "cloud.siliconflow.cn → API 密钥 → 新建密钥（模型名带 deepseek-ai/ 前缀）",
+  },
+  {
     key: "ark",
     label: "火山方舟（豆包）",
     baseUrl: "https://ark.cn-beijing.volces.com/api/v3",

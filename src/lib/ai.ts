@@ -213,14 +213,29 @@ interface EmptyReplyAttempt {
   maxTokens?: number;
 }
 
-/** 空回复时依次尝试：关思考（三家叫法）→ 放大 max_tokens（给思考过程留余量） */
-function emptyReplyAttempts(maxTokens: number): EmptyReplyAttempt[] {
-  return [
+/** 空回复时依次尝试：关思考（各家叫法）→ 放大 max_tokens（给思考过程留余量）。硅基流动优先 enable_thinking */
+function emptyReplyAttempts(maxTokens: number, baseUrl = ""): EmptyReplyAttempt[] {
+  const attempts: EmptyReplyAttempt[] = [
     { label: "thinking=disabled", patch: { thinking: { type: "disabled" } } },
     { label: "reasoning_effort=none", patch: { reasoning_effort: "none" } },
     { label: "enable_thinking=false", patch: { enable_thinking: false } },
     { label: `max_tokens=${Math.max(maxTokens * 4, 2048)}`, patch: {}, maxTokens: Math.max(maxTokens * 4, 2048) },
   ];
+  if (/siliconflow\.(cn|com)/i.test(baseUrl)) {
+    // 硅基流动官方开关就是 enable_thinking；先试它，少花两次无效调用
+    const i = attempts.findIndex((a) => a.label === "enable_thinking=false");
+    const [hit] = attempts.splice(i, 1);
+    attempts.unshift(hit);
+  }
+  return attempts;
+}
+
+/**
+ * 硅基流动上的 deepseek-ai/ 模型默认开思考（max_tokens 被思考吃光会空回复）。
+ * 首轮就直接带 enable_thinking:false，省掉一次"思考到空"的等待。
+ */
+function isSiliconFlowDeepSeek(baseUrl: string, model: string): boolean {
+  return /siliconflow\.(cn|com)/i.test(baseUrl) && /(^|\/)deepseek-ai\//i.test(model);
 }
 
 /** 拿到 200 但正文为空时的补救调用；救回正文返回它，否则返回 null */
@@ -229,7 +244,7 @@ async function rescueEmptyReply(
   baseBody: Record<string, unknown>,
   maxTokens: number
 ): Promise<string | null> {
-  for (const a of emptyReplyAttempts(maxTokens)) {
+  for (const a of emptyReplyAttempts(maxTokens, channel.baseUrl)) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
     try {
@@ -255,7 +270,7 @@ async function rescueEmptyReply(
       const content = extractContent(data);
       if (content.trim()) {
         const usablePatch = Object.keys(a.patch).length > 0 ? a.patch : null;
-        if (usablePatch) NO_THINK_CACHE.set(channel.model, usablePatch);
+        if (usablePatch) NO_THINK_CACHE.set(`${channel.baseUrl}|${channel.model}`, usablePatch);
         console.warn(`LLM empty-reply rescued by ${a.label} on [${channel.model}]`);
         return content;
       }
@@ -314,13 +329,16 @@ async function request(
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
       try {
-        const learned = NO_THINK_CACHE.get(channel.model);
+        const cacheKey = `${channel.baseUrl}|${channel.model}`;
+        const learned = NO_THINK_CACHE.get(cacheKey);
+        // 硅基流动 + deepseek-ai/：首轮直接关思考，避免先空回复再补救
+        const autoNoThink = !learned && isSiliconFlowDeepSeek(channel.baseUrl, channel.model);
         const payload: Record<string, unknown> = {
           model: channel.model,
           messages: [{ role: "system", content: systemPrompt }, ...messages.slice(-20)],
           temperature: 0.7,
           max_tokens: maxTokens,
-          ...(learned ?? {}),
+          ...(learned ?? (autoNoThink ? { enable_thinking: false } : {})),
         };
         const res = await fetch(`${channel.baseUrl}/chat/completions`, {
           method: "POST",
@@ -350,6 +368,13 @@ async function request(
         }
 
         const text = await res.text();
+        // 首轮自动关思考参数被平台拒绝（400）：记下"此模型别自动关"，去掉参数立刻重发
+        if (autoNoThink && res.status === 400 && attempt === 0) {
+          console.warn(`LLM channel ${channel.name} rejected enable_thinking:false, retry without it`);
+          NO_THINK_CACHE.set(cacheKey, {});
+          attempt -= 1;
+          continue;
+        }
         const kind = classifyModelError(res.status, text);
         console.error(
           `LLM channel failed: ${channel.name} [${channel.model}] status=${res.status} kind=${kind} ${text.slice(0, 200)}`
