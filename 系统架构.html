@@ -149,7 +149,7 @@
       <span class="chip">Drizzle ORM 0.45 + better-sqlite3 13</span>
       <span class="chip">模型通道后台可配 · OpenAI 兼容多通道</span>
       <span class="chip">版本 v0.1.0</span>
-      <span class="chip">文档版本 2026-12-31（总览·移动适配）</span>
+      <span class="chip">文档版本 2026-12-31（总页面·移动端）</span>
       <span class="chip">数据来源：源码实扫</span>
     </div>
   </div>
@@ -158,7 +158,7 @@
 <div class="wrap">
 
   <div class="kpis">
-    <div class="kpi"><div class="n">20</div><div class="l">前端页面 page.tsx</div><div class="s">学生 7 · 教师 5 · 管理 3 · 总览 1 · 入口 1 · 登录 3</div></div>
+    <div class="kpi"><div class="n">19</div><div class="l">前端页面 page.tsx</div><div class="s">学生 7 · 教师 5 · 管理 3 · 总页 1 · 登录 3</div></div>
     <div class="kpi"><div class="n">33</div><div class="l">API 路由 route.ts</div><div class="s">学生 15 · 教师 7 · 管理 9 · 鉴权 2</div></div>
     <div class="kpi"><div class="n">22</div><div class="l">数据表 sqliteTable</div><div class="s">7 个业务域（新增模型通道/配置）</div></div>
     <div class="kpi"><div class="n">9</div><div class="l">领域模块 src/lib</div><div class="s">2470 行核心逻辑</div></div>
@@ -196,7 +196,7 @@
       <rect x="40" y="16" width="1280" height="126" rx="12" fill="#eff6ff" stroke="#bfdbfe"/>
       <text x="56" y="38" font-size="13" font-weight="700" fill="#1e3a8a">L1 接入层</text>
       <text x="56" y="56" font-size="11" fill="#475569">页面</text>
-      <text x="56" y="72" font-size="11" fill="#475569">20 个</text>
+      <text x="56" y="72" font-size="11" fill="#475569">19 个</text>
 
       <!-- 学生端 -->
       <rect x="110" y="30" width="430" height="98" rx="9" fill="#ffffff" stroke="#93c5fd"/>
@@ -596,8 +596,7 @@
         <table>
           <thead><tr><th style="width:190px">页面</th><th>职责</th><th style="width:280px">调用的 API</th></tr></thead>
           <tbody>
-            <tr><td><code>/</code></td><td>落地页，三个入口：学生端 / 教师端 / 管理后台（<b>2026-12-31</b>）</td><td>无</td></tr>
-            <tr><td><code>/overview</code></td><td><b>全站页面总览</b>（2026-12-31）：18 个业务页 + 4 个入口页一页看全，标注状态（可用/半接入/空壳）与当前登录身份；无需登录即可打开</td><td>无（读 Cookie 显示身份）</td></tr>
+            <tr><td><code>/</code></td><td><b>总页面</b>（2026-12-31）：简洁跳转页，只有「图标 + 页面名」链接行，无说明/状态/路由；按身份过滤——未登录只显三个登录入口，学生只看学生端，教师只看教师端，管理员看三端全部（统筹）</td><td>无（读 Cookie / 会话判断身份）</td></tr>
             <tr><td><code>/login</code></td><td><b>学号登录页</b>（姓名 + 学号，无密码）；签发签名 Cookie</td><td>GET/POST /api/auth/login</td></tr>
             <tr><td><code>/teacher/login</code></td><td><b>教师口令登录页</b>（2026-12-31）：独立布局之外，不显示侧边栏</td><td>POST /api/teacher/login</td></tr>
             <tr><td><code>/admin/login</code></td><td><b>管理员口令登录页</b>（2026-12-31）</td><td>POST /api/admin/login</td></tr>
@@ -618,7 +617,7 @@
             <tr><td><code>/admin/students</code></td><td><b>班级与学生</b>：班级增删改、单个/批量导入学生、调整学生班级、查看已解锁节点数</td><td>GET/POST/PATCH /api/admin/students, POST/PATCH/DELETE /api/admin/classes</td></tr>
           </tbody>
         </table>
-        <div class="callout"><b>移动端适配（2026-12-31）：</b>三端共用 <code>AppSidebar</code> 改为响应式——桌面（≥768px）固定左侧栏，手机收为顶部条 + 侧滑抽屉（带遮罩、切路由自动收起）；三端 layout 主区域改 <code>pt-14 md:ml-60 md:pt-0</code>；聊天页与 BP 页高度改用 <code>100dvh</code> 自适应；各页容器内边距改 <code>px-4 py-6 sm:px-8 sm:py-10</code>。</div>
+        <div class="callout"><b>总页面与移动端（2026-12-31）：</b><code>/</code> 为按身份过滤的总页面（三端侧边栏底部均有「总页面」入口），管理员看全部、教师/学生只看本端。<b>移动端：</b>三端共用 <code>AppSidebar</code> 改为响应式——桌面（≥768px）固定左侧栏，手机收为顶部条 + 侧滑抽屉（带遮罩、切路由自动收起）；三端 layout 主区域改 <code>pt-14 md:ml-60 md:pt-0</code>；聊天页与 BP 页高度改用 <code>100dvh</code> 自适应；各页容器内边距改 <code>px-4 py-6 sm:px-8 sm:py-10</code>；小屏输入框全局 16px 防 iOS 聚焦放大。</div>
       </div>
     </details>
 

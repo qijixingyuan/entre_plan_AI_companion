@@ -47,6 +47,7 @@ export default async function StudentLayout({
         footerSub={rows[0].studentNo ? `学号 ${rows[0].studentNo}` : undefined}
         logoutApi="/api/auth/logout"
         loginHref="/login"
+        overviewHref="/"
       />
       <main className="min-w-0 flex-1 pt-14 md:ml-60 md:pt-0">{children}</main>
       <OnboardingTour />

@@ -140,7 +140,7 @@ export default function AppSidebar({
             href={overviewHref}
             className="mt-4 flex items-center gap-2 rounded-lg border border-dashed border-neutral-300 px-3 py-2 text-xs text-neutral-600 hover:bg-neutral-50"
           >
-            🗺️ 全站总览
+            总页面
           </Link>
         ) : null}
         {extraFooterLink ? (

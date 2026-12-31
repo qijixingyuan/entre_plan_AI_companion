@@ -28,7 +28,7 @@ export default async function AdminLayout({
         footerSub="口令登录会话"
         logoutApi="/api/admin/logout"
         loginHref="/admin/login"
-        overviewHref="/overview"
+        overviewHref="/"
         extraFooterLink={{ href: "/teacher/dashboard", label: "进入教师端" }}
       />
       <main className="min-w-0 flex-1 pt-14 md:ml-60 md:pt-0">{children}</main>
