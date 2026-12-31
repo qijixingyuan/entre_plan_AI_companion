@@ -63,7 +63,7 @@ export default function CouponsPage() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-10">
+    <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-10">
       <PageHeader
         title="5 点启动金 · 券商店"
         badge={`余额 ${balance} 点`}

@@ -488,3 +488,22 @@ P0-1 券无产出 / P0-2 教师端空壳 / P0-3 无鉴权 / P1-4 AI 无写BP闭�
 ssh luoyu 'cd /www/wwwroot/bp-harness && rm -rf src/app/teacher/dashboard src/app/teacher/rubric src/app/teacher/review src/app/teacher/events src/app/teacher/archives'
 ```
 再执行 `bash scripts/deploy.sh deploy`。若已构建失败，按同样方式删旧目录后手动 `npx next build && pm2 restart bp-harness`。
+
+## 十四、全站总览与移动端适配（2026-12-31 立，后续新页面必须遵守）
+
+### 1. ` /overview` 全站页面总览
+
+- 入口：首页 `/` 的三入口下方、教师端侧边栏、管理后台侧边栏（「🗺️ 全站总览」，通过 `AppSidebar` 的 `overviewHref` 传入；学生端故意不放，避免学生被教师/后台页面分心）。
+- 页面为服务端组件（`force-dynamic`），读 Cookie 显示**当前身份**（管理员 / 教师 / 学生 姓名学号 / 未登录）与各端「当前可进入」状态；**不要求登录**，未登录点卡片由 middleware 跳对应登录页。
+- `SECTIONS` 数组写死三端页面清单，每项含 `href / icon / name / desc / status`。`status` 三档：`ready` 可用、`partial` 半接入（能看不能存，如量规页/事件库）、`shell` 空壳（抽样覆核）。
+- **规矩：新增/删除页面时必须同步改 `/overview` 的清单与该端 `layout.tsx` 的菜单，并同步架构文档 L1 表与 KPI 页面数。** 状态变化（如 P0-2 接线完成）也要回来改 `status` 与架构文档。
+
+### 2. 移动端适配（同一套页面响应式，不做独立 m 站）
+
+1. **断点**：以 `md`（768px）为界。≥ 768px 桌面布局不变；< 768px 手机布局。
+2. **导航**：`AppSidebar` 一个组件同时渲染桌面固定侧栏（`w-60`）与手机顶部条（`h-14`，☰ 按钮）+ 左侧抽屉（`z-50`，带 `bg-black/40` 遮罩；打开时锁 body 滚动；`usePathname` 变化自动关闭）。三端 `layout.tsx` 主区域统一 `className="min-w-0 flex-1 pt-14 md:ml-60 md:pt-0"`（`pt-14` 给手机顶部条让位，`min-w-0` 防长内容撑破）。
+3. **容器内边距**：页面外层统一 `px-4 py-6 sm:px-8 sm:py-8`（或 `py-10`）；禁止只写 `px-8`。
+4. **高度自适应**：满屏页面用 `h-[calc(100dvh-3.5rem)] md:h-screen`（手机扣掉顶部条 56px；`dvh` 应对手机浏览器地址栏伸缩），禁止只写 `h-screen`。
+5. **栅格**：`grid` 类必须带手机档——`grid-cols-1 sm:grid-cols-2 lg:grid-cols-3`、统计卡 `grid-cols-2 sm:grid-cols-6`；宽表格外层 `overflow-x-auto` 并给 `<table>` 设 `min-w-[...]`。
+6. **交互**：移动端按钮点击区不小于约 40px；`input/textarea` 字号 ≥ 16px（`text-base sm:text-sm`）防 iOS 聚焦放大（登录页已符合；后续新增输入框注意）。
+7. **验收**：部署后在线上用 Playwright 以 `375×812` 视口逐页检查 `document.documentElement.scrollWidth <= window.innerWidth`（无横向滚动）并截图；桌面 `1360×900` 复核不回退。学生端优先保手机；教师端/后台以电脑为主，手机能看、表格可滑即可。

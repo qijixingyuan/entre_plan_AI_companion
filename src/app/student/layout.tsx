@@ -48,7 +48,7 @@ export default async function StudentLayout({
         logoutApi="/api/auth/logout"
         loginHref="/login"
       />
-      <main className="ml-60 flex-1">{children}</main>
+      <main className="min-w-0 flex-1 pt-14 md:ml-60 md:pt-0">{children}</main>
       <OnboardingTour />
     </>
   );

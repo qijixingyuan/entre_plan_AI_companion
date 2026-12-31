@@ -224,7 +224,7 @@ export default function AdminStudentsPage() {
   }, [students, filterClass, keyword]);
 
   return (
-    <div className="px-8 py-10">
+    <div className="px-4 py-6 sm:px-8 sm:py-10">
       <div className="mx-auto max-w-5xl space-y-8">
         <PageHeader
           title="班级与学生"

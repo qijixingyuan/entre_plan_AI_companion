@@ -23,7 +23,7 @@ export default async function RubricPage() {
   const nodes = await getMethodologyNodes();
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-10">
+    <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
       <PageHeader
         title="量规配置"
         subtitle="教师定主量规，AI 不给最终分。权重之和必须 = 100%。"

@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function Home() {
   return (
-    <div className="min-h-screen w-full px-8 py-12">
+    <div className="min-h-dvh w-full px-4 py-10 sm:px-8 sm:py-12">
       <div className="mx-auto max-w-4xl text-center">
         <h1 className="text-3xl font-bold tracking-tight">
           🧠 创业计划书 AI 协作 Harness
@@ -51,7 +51,16 @@ export default function Home() {
           </Link>
         </div>
 
-        <div className="mt-10 rounded-xl border border-neutral-200 bg-white px-6 py-4">
+        <div className="mt-6">
+          <Link
+            href="/overview"
+            className="inline-flex items-center gap-2 rounded-full border border-neutral-300 bg-white px-4 py-2 text-sm text-neutral-700 transition hover:border-neutral-400 hover:bg-neutral-100"
+          >
+            🗺️ 全站页面总览（18 个业务页 · 一页看全）
+          </Link>
+        </div>
+
+        <div className="mt-8 rounded-xl border border-neutral-200 bg-white px-6 py-4">
           <div className="text-xs text-neutral-500">核心机制</div>
           <div className="mt-2 flex flex-wrap justify-center gap-2">
             {[

@@ -96,7 +96,7 @@ export default function SimPage() {
   const settledCount = rounds.filter((r) => r.status === "settled").length;
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-10">
+    <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
       <PageHeader
         title="BP 跑机 · 4 个月度回合"
         badge={`${settledCount}/4 已结算`}

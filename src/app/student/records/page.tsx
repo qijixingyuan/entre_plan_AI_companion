@@ -81,7 +81,7 @@ export default function RecordsPage() {
   const doneCount = items.filter((i) => i.done).length;
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-10">
+    <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
       <PageHeader
         title="记录卡 · 判断证据链"
         badge={`${doneCount}/${items.length} 项达标`}

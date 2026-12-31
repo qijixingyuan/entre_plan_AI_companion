@@ -85,7 +85,7 @@ export default function StudentArchivesPage() {
     : "";
 
   return (
-    <div className="px-8 py-8">
+    <div className="px-4 py-6 sm:px-8 sm:py-8">
       <PageHeader
         title="提示词生成、交互存档"
         badge={`${archives.length} 个版本`}

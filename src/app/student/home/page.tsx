@@ -97,9 +97,9 @@ export default function StudentHome() {
   ];
 
   return (
-    <div className="px-8 py-8">
+    <div className="px-4 py-6 sm:px-8 sm:py-8">
       {/* 欢迎区 */}
-      <div className="mb-8 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-700 px-8 py-10 text-white">
+      <div className="mb-8 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-700 px-5 py-7 text-white sm:px-8 sm:py-10">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold">

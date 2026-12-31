@@ -324,9 +324,9 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="flex h-screen flex-col">
+    <div className="flex h-[calc(100dvh-3.5rem)] flex-col md:h-screen">
       {/* 顶部：一行承重节点进度 */}
-      <div className="border-b border-neutral-200 bg-white px-8 pb-3 pt-6">
+      <div className="border-b border-neutral-200 bg-white px-4 pb-3 pt-4 sm:px-8 sm:pt-6">
         <PageHeader
           title="AI 学伴"
           badge={`${unlockedCount}/5 节点`}
@@ -380,7 +380,7 @@ export default function ChatPage() {
 
       {/* 取证清单面板 —— 学生一眼看见"这节点要交什么、我交了啥、还差啥" */}
       {checklist && checklist.currentNodeKey && (
-        <div className="border-b border-neutral-200 bg-neutral-50/60 px-8 py-2.5">
+        <div className="border-b border-neutral-200 bg-neutral-50/60 px-4 py-2.5 sm:px-8">
           <button
             onClick={() => setPanelOpen((v) => !v)}
             className="flex w-full items-center gap-2 text-left"
@@ -470,13 +470,13 @@ export default function ChatPage() {
       )}
 
       {flash && (
-        <div className="mx-8 mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">
+        <div className="mx-4 mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800 sm:mx-8">
           {flash}
         </div>
       )}
 
       {/* 消息区 */}
-      <div className="flex-1 overflow-y-auto px-8 py-5">
+      <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-8">
         {messages.length === 0 ? (
           <div className="mx-auto max-w-2xl rounded-2xl border border-blue-100 bg-blue-50/40 px-6 py-6">
             <div className="mb-1 flex items-center gap-2">
@@ -576,7 +576,7 @@ export default function ChatPage() {
       </div>
 
       {/* 输入区 */}
-      <div className="relative border-t border-neutral-200 bg-white px-8 py-4">
+      <div className="relative border-t border-neutral-200 bg-white px-4 py-4 sm:px-8">
         {msg && (
           <div className="mx-auto mb-2 max-w-2xl rounded-lg bg-neutral-100 px-3 py-1.5 text-xs text-neutral-700">
             {msg}
@@ -611,7 +611,7 @@ export default function ChatPage() {
           <button
             onClick={() => send()}
             disabled={sending || !input.trim()}
-            className="h-[44px] shrink-0 rounded-xl bg-blue-600 px-6 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-40"
+            className="h-[44px] shrink-0 rounded-xl bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-40 sm:px-6"
           >
             {sending ? "…" : "发送"}
           </button>

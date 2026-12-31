@@ -106,7 +106,7 @@ export default function BPEditorPage() {
   }
 
   return (
-    <div className="flex h-screen flex-col px-8 py-6">
+    <div className="flex h-[calc(100dvh-3.5rem)] flex-col px-4 py-4 sm:px-8 sm:py-6 md:h-screen">
       <PageHeader
         title="BP 文档"
         badge={`${wordCount} 字 · v${revisions.length + 1}`}

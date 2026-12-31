@@ -31,9 +31,10 @@ export default async function TeacherLayout({
         footerSub="口令登录会话"
         logoutApi="/api/teacher/logout"
         loginHref="/teacher/login"
+        overviewHref="/overview"
         extraFooterLink={admin ? { href: "/admin/models", label: "进入管理后台" } : undefined}
       />
-      <main className="ml-60 flex-1">{children}</main>
+      <main className="min-w-0 flex-1 pt-14 md:ml-60 md:pt-0">{children}</main>
     </>
   );
 }

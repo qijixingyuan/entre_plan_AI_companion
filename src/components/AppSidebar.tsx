@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export interface SidebarLink {
   href: string;
@@ -38,6 +38,11 @@ const ACCENTS: Record<
 /**
  * 三端共用侧边栏（2026-12-31）：学生端 / 教师端 / 管理后台各自传自己的链接与配色，
  * 不再把两端菜单混在同一个侧边栏里，也不会显示硬编码的「演示学生」。
+ *
+ * 移动端适配（2026-12-31）：
+ *  - 桌面（md 及以上）保持固定左侧栏 w-60；
+ *  - 手机（< md）收成顶部条（品牌 + 菜单按钮），点开为左侧抽屉 + 遮罩；
+ *  - 切换页面后抽屉自动关闭。
  */
 export default function AppSidebar({
   brand,
@@ -50,6 +55,7 @@ export default function AppSidebar({
   logoutApi,
   loginHref,
   extraFooterLink,
+  overviewHref,
 }: {
   brand: string;
   brandSub: string;
@@ -61,10 +67,27 @@ export default function AppSidebar({
   logoutApi: string;
   loginHref: string;
   extraFooterLink?: { href: string; label: string };
+  overviewHref?: string;
 }) {
   const pathname = usePathname();
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
   const c = ACCENTS[accent];
+
+  // 切换路由自动收起抽屉
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  // 抽屉打开时锁定背景滚动
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
 
   async function logout() {
     setBusy(true);
@@ -76,26 +99,34 @@ export default function AppSidebar({
     window.location.href = loginHref;
   }
 
-  return (
-    <aside className="fixed left-0 top-0 z-20 flex h-screen w-60 flex-col border-r border-neutral-200 bg-white">
-      <div className="border-b border-neutral-100 px-4 py-4">
-        <div className="text-sm font-semibold tracking-tight text-neutral-900">
-          {brand}
+  const nav = (
+    <>
+      <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-4">
+        <div className="min-w-0">
+          <div className="truncate text-sm font-semibold tracking-tight text-neutral-900">
+            {brand}
+          </div>
+          <div className="mt-0.5 truncate text-xs text-neutral-500">{brandSub}</div>
         </div>
-        <div className="mt-0.5 text-xs text-neutral-500">{brandSub}</div>
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          aria-label="关闭菜单"
+          className="ml-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 md:hidden"
+        >
+          ✕
+        </button>
       </div>
 
       <nav className="flex-1 overflow-y-auto px-3 py-4">
-        <div className={`mb-2 px-2 text-xs font-medium ${c.section}`}>
-          {sectionLabel}
-        </div>
+        <div className={`mb-2 px-2 text-xs font-medium ${c.section}`}>{sectionLabel}</div>
         {links.map((l) => {
           const active = pathname === l.href || pathname.startsWith(`${l.href}/`);
           return (
             <Link
               key={l.href}
               href={l.href}
-              className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm leading-tight transition-colors ${
+              className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm leading-tight transition-colors md:py-2 ${
                 active ? c.active : c.idle
               }`}
             >
@@ -104,10 +135,18 @@ export default function AppSidebar({
             </Link>
           );
         })}
+        {overviewHref ? (
+          <Link
+            href={overviewHref}
+            className="mt-4 flex items-center gap-2 rounded-lg border border-dashed border-neutral-300 px-3 py-2 text-xs text-neutral-600 hover:bg-neutral-50"
+          >
+            🗺️ 全站总览
+          </Link>
+        ) : null}
         {extraFooterLink ? (
           <Link
             href={extraFooterLink.href}
-            className="mt-4 flex items-center gap-2 rounded-lg border border-dashed border-neutral-300 px-3 py-2 text-xs text-neutral-600 hover:bg-neutral-50"
+            className="mt-2 flex items-center gap-2 rounded-lg border border-dashed border-neutral-300 px-3 py-2 text-xs text-neutral-600 hover:bg-neutral-50"
           >
             ↩ {extraFooterLink.label}
           </Link>
@@ -123,11 +162,51 @@ export default function AppSidebar({
           type="button"
           onClick={logout}
           disabled={busy}
-          className={`mt-2 w-full rounded-lg border px-3 py-1.5 text-xs transition-colors disabled:opacity-50 ${c.ring} text-neutral-700 hover:bg-neutral-50`}
+          className={`mt-2 w-full rounded-lg border px-3 py-2 text-xs transition-colors disabled:opacity-50 md:py-1.5 ${c.ring} text-neutral-700 hover:bg-neutral-50`}
         >
           {busy ? "正在退出…" : "退出登录"}
         </button>
       </div>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      {/* 手机顶部条：只在小屏出现 */}
+      <header className="fixed inset-x-0 top-0 z-30 flex h-14 items-center gap-3 border-b border-neutral-200 bg-white px-4 md:hidden">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="打开菜单"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-neutral-200 text-lg text-neutral-700"
+        >
+          ☰
+        </button>
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-sm font-semibold text-neutral-900">{brand}</div>
+        </div>
+        <div className="max-w-[40%] truncate text-right text-xs text-neutral-500">
+          {footerName}
+        </div>
+      </header>
+
+      {/* 手机抽屉遮罩 */}
+      {open ? (
+        <div
+          aria-hidden="true"
+          onClick={() => setOpen(false)}
+          className="fixed inset-0 z-40 bg-black/40 md:hidden"
+        />
+      ) : null}
+
+      {/* 侧边栏：桌面固定显示；手机为可滑出的抽屉 */}
+      <aside
+        className={`fixed left-0 top-0 z-50 flex h-dvh w-60 flex-col border-r border-neutral-200 bg-white transition-transform duration-200 md:z-20 md:h-screen md:translate-x-0 ${
+          open ? "translate-x-0 shadow-xl md:shadow-none" : "-translate-x-full"
+        }`}
+      >
+        {nav}
+      </aside>
+    </>
   );
 }

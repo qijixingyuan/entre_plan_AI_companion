@@ -145,14 +145,14 @@ export default function AdminSettingsPage() {
 
   if (loading && !form) {
     return (
-      <div className="px-8 py-10">
+      <div className="px-4 py-6 sm:px-8 sm:py-10">
         <div className="mx-auto max-w-3xl text-sm text-neutral-500">加载中…</div>
       </div>
     );
   }
   if (error || !form || !data) {
     return (
-      <div className="px-8 py-10">
+      <div className="px-4 py-6 sm:px-8 sm:py-10">
         <div className="mx-auto max-w-3xl rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error || "加载失败"}
         </div>
@@ -161,7 +161,7 @@ export default function AdminSettingsPage() {
   }
 
   return (
-    <div className="px-8 py-10">
+    <div className="px-4 py-6 sm:px-8 sm:py-10">
       <div className="mx-auto max-w-3xl space-y-8">
         <PageHeader
           title="闸门与阈值"

@@ -69,7 +69,7 @@ export default function TeacherDashboard() {
   }
 
   return (
-    <div className="px-8 py-8">
+    <div className="px-4 py-6 sm:px-8 sm:py-8">
       <div className="mb-8 flex items-start justify-between">
         <div>
           <h1 className="text-2xl font-bold">班级看板</h1>

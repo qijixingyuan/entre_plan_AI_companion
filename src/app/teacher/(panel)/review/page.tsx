@@ -2,7 +2,7 @@ import { PageHeader, Card, EmptyState } from "@/components/ui";
 
 export default function ReviewPage() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-10">
+    <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
       <PageHeader
         title="抽样覆核"
         subtitle="闸门 2：20% 抽样。重点看低分证据是否成立、改写率是否注水。"
