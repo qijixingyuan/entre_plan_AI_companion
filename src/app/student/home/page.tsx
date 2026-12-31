@@ -164,19 +164,31 @@ export default function StudentHome() {
           <Link
             key={step.id}
             href={step.href}
-            className="flex items-center gap-4 rounded-xl border border-neutral-200 bg-white px-5 py-4 hover:border-blue-300 hover:shadow-sm transition group"
+            className="flex items-center gap-3 rounded-xl border border-neutral-200 bg-white px-4 py-4 hover:border-blue-300 hover:shadow-sm transition group sm:gap-4 sm:px-5"
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-lg">
               {step.icon}
             </div>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <span className="text-sm font-medium">{step.title}</span>
-                <span className="text-xs text-neutral-500">步骤 {i + 1}</span>
+                <span className="whitespace-nowrap text-xs text-neutral-500">步骤 {i + 1}</span>
               </div>
               <div className="text-xs text-neutral-500 truncate">{step.desc}</div>
+              {/* 手机：进度条放到文字下方，避免挤压标题换行 */}
+              <div className="mt-1.5 flex items-center gap-2 sm:hidden">
+                <div className="h-2 flex-1 overflow-hidden rounded-full bg-neutral-100">
+                  <div
+                    className="h-full rounded-full bg-blue-500 transition-all"
+                    style={{ width: `${Math.min(100, (step.done / step.total) * 100)}%` }}
+                  />
+                </div>
+                <span className="whitespace-nowrap text-[11px] text-neutral-500">
+                  {step.done}/{step.total}
+                </span>
+              </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="hidden items-center gap-3 sm:flex">
               <div className="text-xs text-neutral-500">
                 {step.done}/{step.total}
               </div>
@@ -186,8 +198,8 @@ export default function StudentHome() {
                   style={{ width: `${Math.min(100, (step.done / step.total) * 100)}%` }}
                 />
               </div>
-              <span className="text-neutral-500 group-hover:text-blue-600 transition">→</span>
             </div>
+            <span className="text-neutral-500 group-hover:text-blue-600 transition">→</span>
           </Link>
         ))}
       </div>

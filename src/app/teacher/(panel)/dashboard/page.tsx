@@ -70,25 +70,25 @@ export default function TeacherDashboard() {
 
   return (
     <div className="px-4 py-6 sm:px-8 sm:py-8">
-      <div className="mb-8 flex items-start justify-between">
+      <div className="mb-8 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">班级看板</h1>
           <p className="mt-1 text-sm text-neutral-500">
             机会识别模块 · 实时数据总览
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           {msg && <span className="text-sm text-emerald-700">{msg}</span>}
           <Link
             href="/teacher/archives"
-            className="rounded-lg border border-cyan-200 px-4 py-2 text-sm text-cyan-700 hover:bg-cyan-50"
+            className="whitespace-nowrap rounded-lg border border-cyan-200 px-3 py-2 text-sm text-cyan-700 hover:bg-cyan-50 sm:px-4"
           >
             📦 提示词生成、交互存档
           </Link>
           <button
             onClick={resetAll}
             disabled={resetting}
-            className="rounded-lg border border-red-200 px-4 py-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50"
+            className="whitespace-nowrap rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50 sm:px-4"
           >
             {resetting ? "重置中…" : "↺ 重置学生数据"}
           </button>
