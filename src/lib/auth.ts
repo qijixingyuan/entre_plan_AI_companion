@@ -1,14 +1,14 @@
 /**
- * 教师端 / 管理后台口令鉴权 —— 2026-12-31
+ * 教师端口令鉴权 —— 2026-12-31
  *
- * 方案（用户拍板：口令登录）：
- *  - 教师、管理员各一个口令，不建账号表；登录后签发 HMAC 签名 Cookie；
- *  - 口令优先读库里的哈希（管理员可在后台修改），库里没有则回退 .env.local 的
- *    TEACHER_ACCESS_CODE / ADMIN_ACCESS_CODE（首次部署用）；
- *  - 学生 Cookie（bp_session）与教师/管理员 Cookie 分名、分域，学生进不了教师端和后台。
+ * 方案：教师一个口令，不建账号表；登录后签发 HMAC 签名 Cookie（bp_teacher）。
+ *  - 口令优先读库里的哈希（可在管理后台修改），库里没有则回退 .env.local 的
+ *    TEACHER_ACCESS_CODE（首次部署用）；
+ *  - 学生 Cookie（bp_session）与教师 Cookie 分名、分域，学生进不了教师端；
+ *  - 管理后台（/admin 与 /api/admin）2026-12-31 起改为**免登直达**，不再有管理员口令。
  *
  * 注意：middleware 只做「Cookie 是否存在」的粗判（edge 环境无 node crypto），
- * 签名校验在各 API 路由（denyUnlessTeacher / denyUnlessAdmin）与页面 layout 里做。
+ * 签名校验在各 API 路由（denyUnlessTeacher）与教师端 layout 里做。
  */
 import crypto from "crypto";
 import { cookies } from "next/headers";
@@ -17,11 +17,10 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getSessionSecret } from "@/lib/session";
 
-export type PortalRole = "teacher" | "admin";
+export type PortalRole = "teacher";
 
 export const ROLE_COOKIES: Record<PortalRole, string> = {
   teacher: "bp_teacher",
-  admin: "bp_admin",
 };
 
 const ROLE_TTL_SECONDS = 7 * 24 * 3600;
@@ -69,11 +68,6 @@ export async function hasRole(role: PortalRole): Promise<boolean> {
   return verifyRoleToken(role, store.get(ROLE_COOKIES[role])?.value);
 }
 
-/** 教师端允许教师或管理员进入 */
-export async function isTeacherOrAdmin(): Promise<boolean> {
-  return (await hasRole("teacher")) || (await hasRole("admin"));
-}
-
 export async function setRoleCookie(role: PortalRole): Promise<void> {
   const store = await cookies();
   store.set(ROLE_COOKIES[role], createRoleToken(role), {
@@ -94,12 +88,10 @@ export async function clearRoleCookie(role: PortalRole): Promise<void> {
 
 const CODE_SETTING_KEYS: Record<PortalRole, string> = {
   teacher: "teacher_access_code_hash",
-  admin: "admin_access_code_hash",
 };
 
 const CODE_ENV_KEYS: Record<PortalRole, string> = {
   teacher: "TEACHER_ACCESS_CODE",
-  admin: "ADMIN_ACCESS_CODE",
 };
 
 function hashCode(code: string): string {
@@ -151,7 +143,7 @@ export async function verifyAccessCode(
   }
   return {
     ok: false,
-    error: `尚未配置${role === "admin" ? "管理员" : "教师"}口令：请在服务器 .env.local 设置 ${CODE_ENV_KEYS[role]} 后重启服务。`,
+    error: `尚未配置教师口令：请在服务器 .env.local 设置 ${CODE_ENV_KEYS[role]} 后重启服务。`,
   };
 }
 
@@ -202,20 +194,11 @@ export function clearLoginFailures(key: string): void {
 
 // ---------- API 路由统一守卫 ----------
 
-/** 教师端 API：非教师/管理员返回 401 JSON，通过返回 null */
+/** 教师端 API：非教师返回 401 JSON，通过返回 null */
 export async function denyUnlessTeacher(): Promise<NextResponse | null> {
-  if (await isTeacherOrAdmin()) return null;
+  if (await hasRole("teacher")) return null;
   return NextResponse.json(
     { ok: false, error: "需要教师登录（请先访问 /teacher/login）" },
-    { status: 401 }
-  );
-}
-
-/** 管理后台 API：非管理员返回 401 JSON，通过返回 null */
-export async function denyUnlessAdmin(): Promise<NextResponse | null> {
-  if (await hasRole("admin")) return null;
-  return NextResponse.json(
-    { ok: false, error: "需要管理员登录（请先访问 /admin/login）" },
     { status: 401 }
   );
 }

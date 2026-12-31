@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { denyUnlessAdmin } from "@/lib/auth";
 
 function bad(msg: string, status = 400) {
   return NextResponse.json({ ok: false, error: msg }, { status });
@@ -9,8 +8,6 @@ function bad(msg: string, status = 400) {
 
 /** POST /api/admin/classes —— 新建班级 { name, semester } */
 export async function POST(req: NextRequest) {
-  const deny = await denyUnlessAdmin();
-  if (deny) return deny;
 
   let body: { name?: string; semester?: string };
   try {
@@ -42,8 +39,6 @@ export async function POST(req: NextRequest) {
 
 /** PATCH /api/admin/classes —— 修改班级名称/学期 { id, name?, semester? } */
 export async function PATCH(req: NextRequest) {
-  const deny = await denyUnlessAdmin();
-  if (deny) return deny;
 
   let body: { id?: string; name?: string; semester?: string };
   try {
@@ -68,8 +63,6 @@ export async function PATCH(req: NextRequest) {
 
 /** DELETE /api/admin/classes?id=xxx —— 删除班级（该班学生变为「未分班」，不删学生） */
 export async function DELETE(req: NextRequest) {
-  const deny = await denyUnlessAdmin();
-  if (deny) return deny;
 
   const id = req.nextUrl.searchParams.get("id");
   if (!id) return bad("缺少班级 ID");

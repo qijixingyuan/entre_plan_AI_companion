@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { denyUnlessAdmin } from "@/lib/auth";
 import { encryptSecret, maskApiKey, normalizeBaseUrl } from "@/lib/model-config";
 
 function bad(msg: string, status = 400) {
@@ -13,8 +12,6 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const deny = await denyUnlessAdmin();
-  if (deny) return deny;
   const { id } = await params;
 
   const rows = await db
@@ -86,8 +83,6 @@ export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const deny = await denyUnlessAdmin();
-  if (deny) return deny;
   const { id } = await params;
   await db.delete(schema.modelChannels).where(eq(schema.modelChannels.id, id));
   return NextResponse.json({ ok: true });

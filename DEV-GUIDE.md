@@ -156,7 +156,7 @@ ssh luoyu 'export PATH=/www/server/nodejs/v20.18.0/bin:$PATH; cd /www/wwwroot/bp
 
 ## 九、当前未完成（按优先级）
 
-1. ~~学号登录鉴权 + 教师/管理员口令鉴权 + 三端分离~~ ✅（学生 2026-11-02；教师/管理员 2026-12-31，见第十三章）。剩余：教师端「抽样覆核 / 量规录入」接线（P0-2）。
+1. ~~学号登录鉴权 + 教师端口令鉴权 + 三端分离~~ ✅（学生 2026-11-02；教师 2026-12-31，见第十三章；管理后台同日改免登直达）。剩余：教师端「抽样覆核 / 量规录入」接线（P0-2）。
 2. ~~每日自动备份 crontab~~ ✅ 已完成（2026-11-02，`scripts/backup-db.sh`，crontab `17 3 * * *`）
 3. ~~API 限流应对~~ ✅ 已完成（2026-11-02，指数退避重试 + 多 key 轮换）
    ⚠️ 备用密钥仍需用户提供：设环境变量 `DASHSCOPE_API_KEY_BACKUP`（逗号分隔多把）
@@ -429,16 +429,16 @@ P0-1 券无产出 / P0-2 教师端空壳 / P0-3 无鉴权 / P1-4 AI 无写BP闭�
 | 端 | 路径 | 布局文件 | 守卫 Cookie |
 |---|---|---|---|
 | 学生端 | `/student/*` | `src/app/student/layout.tsx` | `bp_session`（HMAC，学号） |
-| 教师端 | `/teacher/*`（页面已移入 `teacher/(panel)/`） | `src/app/teacher/(panel)/layout.tsx` | `bp_teacher` 或 `bp_admin` |
-| 管理后台 | `/admin/*`（`admin/(panel)/`） | `src/app/admin/(panel)/layout.tsx` | `bp_admin` |
-| 登录页 | `/login` · `/teacher/login` · `/admin/login` | 无侧边栏 | — |
+| 教师端 | `/teacher/*`（页面已移入 `teacher/(panel)/`） | `src/app/teacher/(panel)/layout.tsx` | `bp_teacher` |
+| 管理后台 | `/admin/*`（`admin/(panel)/` + `/admin` 跳 `/admin/models`） | `src/app/admin/(panel)/layout.tsx` | **无（2026-12-31 起免登直达）** |
+| 登录页 | `/login` · `/teacher/login` | 无侧边栏 | — |
 
 - 根布局 `src/app/layout.tsx` **不再放侧边栏**，侧边栏抽成 `src/components/AppSidebar.tsx`（按端传链接与主色：学生蓝 / 教师绿 / 后台紫）。
 - 学生侧边栏底部显示**真实登录学生**姓名 + 学号（由 `student/layout.tsx` 查库），**禁止再写死占位名**。
 - `middleware.ts` 的 `matcher` 覆盖 `/student/:path*`、`/teacher/:path*`、`/admin/:path*`、`/api/:path*`；
-  **放行名单（`publicPrefixes`）必须写在分域判断之前**，且必须包含 `/teacher/login`、`/api/teacher/login|logout`、`/admin/login`、`/api/admin/login|logout`，否则会重定向死循环。
-- middleware 只做 Cookie 存在性粗判（edge 无 node crypto）；**真正的签名校验**在 layout（`isTeacherOrAdmin()` / `hasRole("admin")`）与各 API 路由（`denyUnlessTeacher()` / `denyUnlessAdmin()`）里。`/api/teacher/*` 5 个旧路由全部已加守卫，新增教师/管理 API **必须**加。
-- 教师端/后台登录口令：优先读 `app_settings` 的 `teacher_access_code_hash` / `admin_access_code_hash`（HMAC 存哈希，不存明文），无记录时回退环境变量 `TEACHER_ACCESS_CODE` / `ADMIN_ACCESS_CODE`。**两者都没有 → 该端无法登录**（会提示去设置环境变量）。管理员可在后台「闸门与阈值 → 登录口令」修改，修改后立即生效。
+  `/admin` 与 `/api/admin` **无条件放行**（免登直达，用户 2026-12-31 拍板「管理后台直接进」）；登录页放行名单（`publicPrefixes`）写在分域判断之前，必须包含 `/login`、`/teacher/login`、`/api/auth/`、`/api/teacher/login|logout`，否则会重定向死循环。
+- middleware 只做 Cookie 存在性粗判（edge 无 node crypto）；**真正的签名校验**在教师端 layout（`hasRole("teacher")`）与各 API 路由（`denyUnlessTeacher()`）里。`/api/teacher/*` 全部已加守卫，新增教师 API **必须**加。管理端 API 不加守卫（免登）。
+- 教师端口令：优先读 `app_settings` 的 `teacher_access_code_hash`（HMAC 存哈希，不存明文），无记录时回退环境变量 `TEACHER_ACCESS_CODE`。**都没有 → 教师端无法登录**（会提示去设置环境变量）。可在后台「闸门与阈值 → 教师端口令」修改，修改后立即生效。`ADMIN_ACCESS_CODE` 与 `bp_admin` 已于 2026-12-31 废弃。
 - 登录失败节流：同 IP+角色 5 分钟内失败 10 次锁 5 分钟（进程内内存 Map，重启清零）。
 
 ### 2. 模型多通道（`model_channels`）
@@ -495,12 +495,12 @@ ssh luoyu 'cd /www/wwwroot/bp-harness && rm -rf src/app/teacher/dashboard src/ap
 
 - **定调（用户 2026-12-31 纠正）**：要的是「简洁而方便跳转」，不是带描述/状态/路由的长目录（曾误做成 20 张卡片总览页，已撤回）。链接行只保留「图标 + 页面名称 + →」。
 - **身份过滤**（服务端组件，`force-dynamic`，读 `hasRole` 与学生会话）：
-  - 未登录 → 只显示三个登录入口（学生 / 教师 / 管理后台）；
+  - 未登录 → 只显示三个入口（学生端登录 / 教师端登录 / 管理后台直达）；
   - 学生 → 只显示学生端 7 页；
-  - 教师 → 只显示教师端 5 页；
-  - 管理员 → 显示三端全部（学生 7 + 教师 5 + 后台 3），方便统筹；学生组标注「需学生账号登录」（管理员点学生链接会被 middleware 带去 `/login`）。
+  - 教师 → 只显示教师端 5 页。
+  - 管理后台免登（2026-12-31），**不再有「管理员」身份**；管理后台三个页面通过 `/admin` 或未登录总页面的「管理后台 → 直接进入」到达。
 - 入口：三端 `AppSidebar` 底部「总页面」链接（`overviewHref="/"`，学生端也传）。
-- 链接清单在 `src/app/page.tsx` 的 `STUDENT_LINKS / TEACHER_LINKS / ADMIN_LINKS`。**新增/删除页面时同步改这里、改该端 `layout.tsx` 菜单、改架构文档 L1 表与 KPI 页面数（现 19 页）。**
+- 链接清单在 `src/app/page.tsx` 的 `STUDENT_LINKS / TEACHER_LINKS / LOGIN_ENTRIES`。**新增/删除页面时同步改这里、改该端 `layout.tsx` 菜单、改架构文档 L1 表与 KPI 页面数（现 19 页）。**
 
 ### 2. 移动端适配（同一套页面响应式，不做独立 m 站）
 

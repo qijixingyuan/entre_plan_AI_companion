@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { denyUnlessAdmin } from "@/lib/auth";
 import { findOrCreateUserByStudentNo } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -14,8 +13,6 @@ function bad(msg: string, status = 400) {
 
 /** GET /api/admin/students —— 班级列表 + 学生名单（含已解锁节点数） */
 export async function GET() {
-  const deny = await denyUnlessAdmin();
-  if (deny) return deny;
 
   const classes = await db.select().from(schema.classes);
   const users = await db
@@ -78,8 +75,6 @@ export async function GET() {
  *  - 批量：{ text: "姓名,学号\n姓名,学号", classId? }（逗号/制表符/空格分隔）
  */
 export async function POST(req: NextRequest) {
-  const deny = await denyUnlessAdmin();
-  if (deny) return deny;
 
   let body: { name?: string; studentNo?: string; text?: string; classId?: string | null };
   try {
@@ -150,8 +145,6 @@ export async function POST(req: NextRequest) {
 
 /** PATCH /api/admin/students —— 调整学生班级 { userId, classId: string | null } */
 export async function PATCH(req: NextRequest) {
-  const deny = await denyUnlessAdmin();
-  if (deny) return deny;
 
   let body: { userId?: string; classId?: string | null };
   try {

@@ -64,8 +64,8 @@ export default function AppSidebar({
   links: SidebarLink[];
   footerName: string;
   footerSub?: string;
-  logoutApi: string;
-  loginHref: string;
+  logoutApi?: string;
+  loginHref?: string;
   extraFooterLink?: { href: string; label: string };
   overviewHref?: string;
 }) {
@@ -90,6 +90,7 @@ export default function AppSidebar({
   }, [open]);
 
   async function logout() {
+    if (!logoutApi || !loginHref) return;
     setBusy(true);
     try {
       await fetch(logoutApi, { method: "POST" });
@@ -158,14 +159,16 @@ export default function AppSidebar({
         {footerSub ? (
           <div className="text-sm font-medium text-neutral-800">{footerSub}</div>
         ) : null}
-        <button
-          type="button"
-          onClick={logout}
-          disabled={busy}
-          className={`mt-2 w-full rounded-lg border px-3 py-2 text-xs transition-colors disabled:opacity-50 md:py-1.5 ${c.ring} text-neutral-700 hover:bg-neutral-50`}
-        >
-          {busy ? "正在退出…" : "退出登录"}
-        </button>
+        {logoutApi && loginHref ? (
+          <button
+            type="button"
+            onClick={logout}
+            disabled={busy}
+            className={`mt-2 w-full rounded-lg border px-3 py-2 text-xs transition-colors disabled:opacity-50 md:py-1.5 ${c.ring} text-neutral-700 hover:bg-neutral-50`}
+          >
+            {busy ? "正在退出…" : "退出登录"}
+          </button>
+        ) : null}
       </div>
     </>
   );

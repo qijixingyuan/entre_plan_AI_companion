@@ -1,6 +1,4 @@
-import { redirect } from "next/navigation";
 import AppSidebar from "@/components/AppSidebar";
-import { hasRole } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -10,12 +8,10 @@ const ADMIN_LINKS = [
   { href: "/admin/students", label: "班级与学生", icon: "👥" },
 ];
 
-/** 管理后台独立布局（2026-12-31）：仅管理员 Cookie 可进入 */
-export default async function AdminLayout({
+/** 管理后台独立布局（2026-12-31）：免登直达，无口令、无退出 */
+export default function AdminLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  if (!(await hasRole("admin"))) redirect("/admin/login");
-
   return (
     <>
       <AppSidebar
@@ -24,10 +20,7 @@ export default async function AdminLayout({
         sectionLabel="管理后台"
         accent="violet"
         links={ADMIN_LINKS}
-        footerName="管理员"
-        footerSub="口令登录会话"
-        logoutApi="/api/admin/logout"
-        loginHref="/admin/login"
+        footerName="管理后台"
         overviewHref="/"
         extraFooterLink={{ href: "/teacher/dashboard", label: "进入教师端" }}
       />

@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { db, schema } from "@/db";
-import { denyUnlessAdmin } from "@/lib/auth";
 import {
   listChannels,
   encryptSecret,
@@ -18,8 +17,6 @@ function bad(msg: string, status = 400) {
 
 /** GET /api/admin/channels —— 通道列表（密钥只给尾号）+ 当前生效来源 */
 export async function GET() {
-  const deny = await denyUnlessAdmin();
-  if (deny) return deny;
 
   const channels = await listChannels();
   const resolved = await resolveChannels();
@@ -36,8 +33,6 @@ export async function GET() {
 
 /** POST /api/admin/channels —— 新增模型通道 */
 export async function POST(req: NextRequest) {
-  const deny = await denyUnlessAdmin();
-  if (deny) return deny;
 
   let body: {
     name?: string;

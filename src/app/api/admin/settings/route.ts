@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { denyUnlessAdmin, getAccessCodeStatus } from "@/lib/auth";
+import { getAccessCodeStatus } from "@/lib/auth";
 import {
   getSettings,
   updateSettings,
@@ -9,26 +9,21 @@ import {
 
 export const dynamic = "force-dynamic";
 
-/** GET /api/admin/settings —— 闸门与阈值配置 + 口令配置状态 */
+/** GET /api/admin/settings —— 闸门与阈值配置 + 教师口令配置状态（管理后台免登直达） */
 export async function GET() {
-  const deny = await denyUnlessAdmin();
-  if (deny) return deny;
 
-  const [settings, teacherCode, adminCode] = await Promise.all([
+  const [settings, teacherCode] = await Promise.all([
     getSettings(),
     getAccessCodeStatus("teacher"),
-    getAccessCodeStatus("admin"),
   ]);
   return NextResponse.json({
     ok: true,
-    data: { settings, accessCodes: { teacher: teacherCode, admin: adminCode } },
+    data: { settings, accessCodes: { teacher: teacherCode } },
   });
 }
 
 /** PUT /api/admin/settings —— 保存配置（只接受已知字段，校验通过才整体写入） */
 export async function PUT(req: NextRequest) {
-  const deny = await denyUnlessAdmin();
-  if (deny) return deny;
 
   let body: Partial<AppSettings>;
   try {

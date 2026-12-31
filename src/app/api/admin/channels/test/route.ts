@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { denyUnlessAdmin } from "@/lib/auth";
 import { decryptSecret, normalizeBaseUrl, testChannel } from "@/lib/model-config";
 
 export const dynamic = "force-dynamic";
@@ -13,8 +12,6 @@ export const dynamic = "force-dynamic";
  *  - { baseUrl, apiKey, model }：保存前先测（apiKey 由前端临时提交，不落库）
  */
 export async function POST(req: NextRequest) {
-  const deny = await denyUnlessAdmin();
-  if (deny) return deny;
 
   let body: { id?: string; baseUrl?: string; apiKey?: string; model?: string };
   try {

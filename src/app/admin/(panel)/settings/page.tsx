@@ -16,7 +16,7 @@ interface SettingsData {
     history_message_limit: number;
     guard_extra_instruction: string;
   };
-  accessCodes: { teacher: AccessStatus; admin: AccessStatus };
+  accessCodes: { teacher: AccessStatus };
 }
 
 interface FormState {
@@ -45,10 +45,7 @@ export default function AdminSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
-  const [newCodes, setNewCodes] = useState<{ teacher: string; admin: string }>({
-    teacher: "",
-    admin: "",
-  });
+  const [newCode, setNewCode] = useState("");
   const [codeMsg, setCodeMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   const load = useCallback(async () => {
@@ -114,9 +111,9 @@ export default function AdminSettingsPage() {
     }
   }
 
-  async function changeCode(role: "teacher" | "admin") {
+  async function changeCode() {
     setCodeMsg(null);
-    const code = newCodes[role].trim();
+    const code = newCode.trim();
     if (code.length < 6) {
       setCodeMsg({ kind: "err", text: "口令至少 6 位" });
       return;
@@ -125,17 +122,17 @@ export default function AdminSettingsPage() {
       const res = await fetch("/api/admin/access-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role, code }),
+        body: JSON.stringify({ role: "teacher", code }),
       });
       const json = await res.json();
       if (!res.ok || !json.ok) {
         setCodeMsg({ kind: "err", text: json.error || "修改失败" });
         return;
       }
-      setNewCodes((c) => ({ ...c, [role]: "" }));
+      setNewCode("");
       setCodeMsg({
         kind: "ok",
-        text: `${role === "teacher" ? "教师" : "管理员"}口令已修改（存为哈希，不存明文）。下次登录用新口令。`,
+        text: "教师端口令已修改（存为哈希，不存明文）。下次登录用新口令。",
       });
       await load();
     } catch {
@@ -317,42 +314,33 @@ export default function AdminSettingsPage() {
         </form>
 
         <div className="rounded-xl border border-neutral-200 bg-white p-5">
-          <div className="text-sm font-medium text-neutral-800">登录口令</div>
+          <div className="text-sm font-medium text-neutral-800">教师端口令</div>
           <div className="mt-1 text-xs text-neutral-500">
-            教师口令用于进入教师工作台；管理员口令用于进入本后台。修改后立即生效，旧口令作废。
+            教师口令用于进入教师工作台（管理后台已免口令，打开网址直接进）。修改后立即生效，旧口令作废。
           </div>
-
-          {(["teacher", "admin"] as const).map((role) => (
-            <div key={role} className="mt-4 border-t border-neutral-100 pt-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="text-sm text-neutral-800">
-                  {role === "teacher" ? "教师端口令" : "管理后台口令"}
-                </div>
-                <div className="text-xs text-neutral-600">
-                  {sourceLabel(data.accessCodes[role])}
-                </div>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  value={newCodes[role]}
-                  onChange={(e) =>
-                    setNewCodes((c) => ({ ...c, [role]: e.target.value }))
-                  }
-                  placeholder="输入新口令（至少 6 位）"
-                  className={`${inputCls} max-w-xs flex-1`}
-                />
-                <button
-                  type="button"
-                  onClick={() => changeCode(role)}
-                  className="rounded-lg border border-neutral-300 px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50"
-                >
-                  修改{role === "teacher" ? "教师" : "管理员"}口令
-                </button>
-              </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="text-sm text-neutral-800">当前状态</div>
+            <div className="text-xs text-neutral-600">
+              {sourceLabel(data.accessCodes.teacher)}
             </div>
-          ))}
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <input
+              type="password"
+              autoComplete="new-password"
+              value={newCode}
+              onChange={(e) => setNewCode(e.target.value)}
+              placeholder="输入新口令（至少 6 位）"
+              className={`${inputCls} max-w-xs flex-1`}
+            />
+            <button
+              type="button"
+              onClick={changeCode}
+              className="rounded-lg border border-neutral-300 px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50"
+            >
+              修改教师口令
+            </button>
+          </div>
 
           {codeMsg ? (
             <div

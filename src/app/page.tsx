@@ -30,28 +30,21 @@ const TEACHER_LINKS: PageLink[] = [
   { href: "/teacher/archives", icon: "📦", name: "交互存档" },
 ];
 
-const ADMIN_LINKS: PageLink[] = [
-  { href: "/admin/models", icon: "🤖", name: "模型配置" },
-  { href: "/admin/settings", icon: "🎚", name: "闸门与阈值" },
-  { href: "/admin/students", icon: "👥", name: "班级与学生" },
-];
-
 const LOGIN_ENTRIES = [
   { href: "/login", icon: "🎓", name: "学生端", hint: "姓名 + 学号" },
   { href: "/teacher/login", icon: "👩‍🏫", name: "教师端", hint: "教师口令" },
-  { href: "/admin/login", icon: "⚙️", name: "管理后台", hint: "管理员口令" },
+  { href: "/admin/models", icon: "⚙️", name: "管理后台", hint: "直接进入" },
 ];
 
 /**
  * 总页面（2026-12-31）：
  *  - 简洁、方便跳转：只有「图标 + 页面名」的链接行，不放说明、状态标签、路由；
- *  - 按身份隔离：未登录只显三个登录入口；学生只看学生端；教师只看教师端；
- *    管理员看三端全部（方便统筹）。
+ *  - 未登录只显三个入口（学生端、教师端、管理后台直达）；学生只看学生端；教师只看教师端。
+ *  - 管理后台免登直达（2026-12-31），不再有管理员口令和「管理员」身份。
  *  - 三端侧边栏底部都有「总页面」入口，随时可回。
  */
 export default async function Home() {
-  const [isAdmin, isTeacher, studentId] = await Promise.all([
-    hasRole("admin"),
+  const [isTeacher, studentId] = await Promise.all([
     hasRole("teacher"),
     getSessionUserId(),
   ]);
@@ -66,26 +59,18 @@ export default async function Home() {
     if (rows[0]) studentName = rows[0].name;
   }
 
-  const identity = isAdmin
-    ? "管理员"
-    : isTeacher
-      ? "教师"
-      : studentName
-        ? `学生 · ${studentName}`
-        : null;
+  const identity = isTeacher
+    ? "教师"
+    : studentName
+      ? `学生 · ${studentName}`
+      : null;
 
-  // 管理员看全部三端；教师只看教师端；学生只看学生端；未登录只看登录入口
-  const sections = isAdmin
-    ? [
-        { key: "student", title: "学生端", links: STUDENT_LINKS, note: "需学生账号登录" },
-        { key: "teacher", title: "教师端", links: TEACHER_LINKS },
-        { key: "admin", title: "管理后台", links: ADMIN_LINKS },
-      ]
-    : isTeacher
-      ? [{ key: "teacher", title: "教师端", links: TEACHER_LINKS }]
-      : studentName
-        ? [{ key: "student", title: "学生端", links: STUDENT_LINKS }]
-        : [];
+  // 教师只看教师端；学生只看学生端；未登录只看三个入口
+  const sections = isTeacher
+    ? [{ key: "teacher", title: "教师端", links: TEACHER_LINKS }]
+    : studentName
+      ? [{ key: "student", title: "学生端", links: STUDENT_LINKS }]
+      : [];
 
   const rowClass =
     "flex items-center gap-3 rounded-xl border border-neutral-200 bg-white px-4 py-3 transition hover:border-neutral-400 hover:bg-neutral-50";
@@ -128,12 +113,7 @@ export default async function Home() {
           <div className="space-y-8">
             {sections.map((sec) => (
               <section key={sec.key}>
-                <div className="mb-2 flex items-baseline gap-2">
-                  <h2 className="text-xs font-medium text-neutral-500">{sec.title}</h2>
-                  {"note" in sec && sec.note ? (
-                    <span className="text-[11px] text-neutral-400">{sec.note}</span>
-                  ) : null}
-                </div>
+                <h2 className="mb-2 text-xs font-medium text-neutral-500">{sec.title}</h2>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {sec.links.map((l) => (
                     <Link key={l.href} href={l.href} className={rowClass}>
@@ -157,8 +137,8 @@ export default async function Home() {
             <Link href="/teacher/login" className="hover:text-neutral-700 hover:underline">
               教师
             </Link>
-            <Link href="/admin/login" className="hover:text-neutral-700 hover:underline">
-              管理员
+            <Link href="/admin/models" className="hover:text-neutral-700 hover:underline">
+              管理后台
             </Link>
           </div>
         ) : null}
