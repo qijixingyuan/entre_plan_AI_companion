@@ -147,9 +147,9 @@
       <span class="chip">Next.js 15.5.28 + TypeScript</span>
       <span class="chip">Tailwind CSS 4</span>
       <span class="chip">Drizzle ORM 0.45 + better-sqlite3 13</span>
-      <span class="chip">阿里百炼 DashScope · deepseek-v4-pro</span>
+      <span class="chip">模型通道后台可配 · OpenAI 兼容多通道</span>
       <span class="chip">版本 v0.1.0</span>
-      <span class="chip">文档版本 2026-11-04（依据带原文）</span>
+      <span class="chip">文档版本 2026-12-31（三端分离）</span>
       <span class="chip">数据来源：源码实扫</span>
     </div>
   </div>
@@ -158,10 +158,10 @@
 <div class="wrap">
 
   <div class="kpis">
-    <div class="kpi"><div class="n">14</div><div class="l">前端页面 page.tsx</div><div class="s">学生 7 · 教师 5 · 入口 1 · 登录 1</div></div>
-    <div class="kpi"><div class="n">22</div><div class="l">API 路由 route.ts</div><div class="s">学生 15 · 教师 5 · 鉴权 2</div></div>
-    <div class="kpi"><div class="n">20</div><div class="l">数据表 sqliteTable</div><div class="s">6 个业务域</div></div>
-    <div class="kpi"><div class="n">6</div><div class="l">领域模块 src/lib</div><div class="s">1672 行核心逻辑</div></div>
+    <div class="kpi"><div class="n">19</div><div class="l">前端页面 page.tsx</div><div class="s">学生 7 · 教师 5 · 管理 3 · 入口 1 · 登录 3</div></div>
+    <div class="kpi"><div class="n">33</div><div class="l">API 路由 route.ts</div><div class="s">学生 15 · 教师 7 · 管理 9 · 鉴权 2</div></div>
+    <div class="kpi"><div class="n">22</div><div class="l">数据表 sqliteTable</div><div class="s">7 个业务域（新增模型通道/配置）</div></div>
+    <div class="kpi"><div class="n">9</div><div class="l">领域模块 src/lib</div><div class="s">2470 行核心逻辑</div></div>
     <div class="kpi"><div class="n">5 + 4</div><div class="l">承重节点 + 跑机回合</div><div class="s">双门禁后方可生成 BP</div></div>
     <div class="kpi"><div class="n">10</div><div class="l">运维脚本 scripts/</div><div class="s">含部署 / 备份 / 对比度检测</div></div>
   </div>
@@ -196,7 +196,7 @@
       <rect x="40" y="16" width="1280" height="126" rx="12" fill="#eff6ff" stroke="#bfdbfe"/>
       <text x="56" y="38" font-size="13" font-weight="700" fill="#1e3a8a">L1 接入层</text>
       <text x="56" y="56" font-size="11" fill="#475569">页面</text>
-      <text x="56" y="72" font-size="11" fill="#475569">14 个</text>
+      <text x="56" y="72" font-size="11" fill="#475569">19 个</text>
 
       <!-- 学生端 -->
       <rect x="110" y="30" width="430" height="98" rx="9" fill="#ffffff" stroke="#93c5fd"/>
@@ -236,9 +236,9 @@
         <rect x="978" y="54" width="150" height="30" rx="6" fill="#f8fafc" stroke="#cbd5e1"/><text x="1053" y="68" text-anchor="middle" font-weight="600">落地页</text><text x="1053" y="79" text-anchor="middle" font-size="9" fill="#64748b">src/app/page.tsx</text>
         <rect x="1136" y="54" width="162" height="30" rx="6" fill="#ecfdf5" stroke="#6ee7b7"/><text x="1217" y="68" text-anchor="middle" font-weight="700" fill="#065f46">学号登录</text><text x="1217" y="79" text-anchor="middle" font-size="9" fill="#047857">/login · P0-3 已修</text>
       </g>
-      <rect x="978" y="90" width="320" height="30" rx="6" fill="#fff7ed" stroke="#fdba74"/>
-      <text x="1138" y="104" text-anchor="middle" font-size="9.5" font-weight="700" fill="#b45309">配色铁律：深色底必须配浅色字（text-white / text-*-100~300）</text>
-      <text x="1138" y="115" text-anchor="middle" font-size="9" fill="#b45309">交付前必须跑 scripts/check-contrast.mjs（canvas 转 RGB 判 WCAG）</text>
+      <rect x="978" y="90" width="320" height="30" rx="6" fill="#f5f3ff" stroke="#c4b5fd"/>
+      <text x="1138" y="103" text-anchor="middle" font-size="9" font-weight="700" fill="#5b21b6">2026-12-31：三端分离（学生·教师·后台）</text>
+      <text x="1138" y="115" text-anchor="middle" font-size="9" fill="#5b21b6">新增教师/管理员登录与后台 3 页</text>
 
       <!-- L1→L2 -->
       <line x1="325" y1="142" x2="325" y2="176" stroke="#64748b" stroke-width="1.4" marker-end="url(#ar)"/>
@@ -250,7 +250,7 @@
       <text x="56" y="198" font-size="13" font-weight="700" fill="#312e81">L2 应用层</text>
       <text x="56" y="216" font-size="11" fill="#475569">Route</text>
       <text x="56" y="232" font-size="11" fill="#475569">Handler</text>
-      <text x="56" y="248" font-size="11" fill="#475569">22 个</text>
+      <text x="56" y="248" font-size="11" fill="#475569">33 个</text>
 
       <!-- C1 -->
       <rect x="110" y="190" width="390" height="76" rx="9" fill="#ffffff" stroke="#a5b4fc"/>
@@ -300,15 +300,15 @@
 
       <!-- C5 -->
       <rect x="516" y="272" width="792" height="68" rx="9" fill="#ffffff" stroke="#a5b4fc"/>
-      <text x="528" y="289" font-size="11.5" font-weight="700" fill="#3730a3">教师端 · 5 路由</text>
+      <text x="528" y="289" font-size="11.5" font-weight="700" fill="#3730a3">教师端 · 7 路由 · 管理后台 9 路由</text>
       <g font-size="10.5" fill="#334155">
         <text x="530" y="308" font-family="ui-monospace,Menlo,monospace">GET</text><text x="596" y="308">/teacher/stats</text>
         <text x="530" y="326" font-family="ui-monospace,Menlo,monospace">POST</text><text x="596" y="326">/teacher/reset</text>
         <text x="710" y="308" font-family="ui-monospace,Menlo,monospace">GET</text><text x="776" y="308">/teacher/archives</text>
         <text x="710" y="326" font-family="ui-monospace,Menlo,monospace">GET</text><text x="776" y="326">/teacher/archives/[id]</text>
         <text x="930" y="308" font-family="ui-monospace,Menlo,monospace">GET</text><text x="996" y="308">/teacher/archives/[id]/download</text>
-        <text x="930" y="326" font-size="9.5" fill="#64748b">教师可见全班学生存档</text>
-        <text x="930" y="336" font-size="9" font-weight="700" fill="#b91c1c">⚠ 闸门 2（20% 抽检）落库后无人查看；量规无处录入</text>
+        <text x="930" y="326" font-size="9.5" fill="#64748b">+ login｜logout（教师口令）</text>
+        <text x="930" y="336" font-size="9" font-weight="700" fill="#5b21b6">后台 9 路由见 §4 明细</text>
         <text x="1148" y="289" font-size="11" font-weight="700" fill="#065f46">鉴权 · 2 路由</text>
         <text x="1148" y="308" font-family="ui-monospace,Menlo,monospace" font-size="10">GET/POST</text><text x="1210" y="308">/auth/login</text>
         <text x="1148" y="326" font-family="ui-monospace,Menlo,monospace" font-size="10">POST</text><text x="1210" y="326">/auth/logout</text>
@@ -404,7 +404,7 @@
       <rect x="40" y="608" width="1280" height="238" rx="12" fill="#ecfdf5" stroke="#a7f3d0"/>
       <text x="56" y="630" font-size="13" font-weight="700" fill="#065f46">L4 数据层</text>
       <text x="56" y="648" font-size="11" fill="#475569">SQLite</text>
-      <text x="56" y="664" font-size="11" fill="#475569">20 张表</text>
+      <text x="56" y="664" font-size="11" fill="#475569">22 张表</text>
       <text x="56" y="680" font-size="11" fill="#475569">Drizzle ORM</text>
       <text x="56" y="696" font-size="11" fill="#475569">data/*.db</text>
 
@@ -480,10 +480,10 @@
         <rect x="121.5" y="813.5" width="17" height="17" rx="8.5" fill="#b45309"/>
         <text x="130" y="825.5" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">1</text>
       </g>
-      <text x="146" y="916" font-size="11.5" font-weight="700" fill="#b45309">阿里百炼 DashScope</text>
-      <text x="122" y="933" font-size="10" fill="#475569">模型 deepseek-v4-pro（百炼专属端点）</text>
-      <text x="122" y="948" font-size="10" fill="#475569">仅 ai.ts 调用 · 环境变量注入，不落库</text>
-      <text x="122" y="965" font-size="9.5" font-weight="700" fill="#047857">P1-6 已修：429 指数退避重试 + 多密钥轮换</text>
+      <text x="146" y="916" font-size="11.5" font-weight="700" fill="#b45309">大模型通道（后台可配多通道）</text>
+      <text x="122" y="933" font-size="10" fill="#475569">model_channels（密钥加密）· app_settings（阈值）</text>
+      <text x="122" y="948" font-size="10" fill="#475569">仅 ai.ts 调用 · 按优先级依次尝试，欠费/鉴权/限流自动切下一条</text>
+      <text x="122" y="965" font-size="9.5" font-weight="700" fill="#047857">2026-12-31 多通道故障切换 · 无启用通道时回退环境变量</text>
 
       <!-- 脚本 -->
       <rect x="516" y="898" width="390" height="84" rx="9" fill="#ffffff" stroke="#cbd5e1"/>
@@ -596,8 +596,10 @@
         <table>
           <thead><tr><th style="width:190px">页面</th><th>职责</th><th style="width:280px">调用的 API</th></tr></thead>
           <tbody>
-            <tr><td><code>/</code></td><td>落地页，选择进入学生端或教师端</td><td>无</td></tr>
+            <tr><td><code>/</code></td><td>落地页，三个入口：学生端 / 教师端 / 管理后台（<b>2026-12-31</b>）</td><td>无</td></tr>
             <tr><td><code>/login</code></td><td><b>学号登录页</b>（姓名 + 学号，无密码）；签发签名 Cookie</td><td>GET/POST /api/auth/login</td></tr>
+            <tr><td><code>/teacher/login</code></td><td><b>教师口令登录页</b>（2026-12-31）：独立布局之外，不显示侧边栏</td><td>POST /api/teacher/login</td></tr>
+            <tr><td><code>/admin/login</code></td><td><b>管理员口令登录页</b>（2026-12-31）</td><td>POST /api/admin/login</td></tr>
             <tr><td><code>/student/home</code></td><td>欢迎区（显示真实姓名/学号 + 退出登录）+ 模块进度总览（节点数、回合数、券余额）</td><td>/api/nodes, /api/coupons, /api/records/completion, /api/auth/login</td></tr>
             <tr><td><code>/student/chat</code></td><td>AI 学伴主界面，顶部一行显示 5 节点放行进度</td><td>GET/POST/DELETE /api/chat</td></tr>
             <tr><td><code>/student/records</code></td><td>记录卡完成度检查台，缺哪项直接给跳转按钮</td><td>GET/POST /api/records</td></tr>
@@ -609,14 +611,17 @@
             <tr><td><code>/teacher/review</code></td><td>学生 BP 审阅（<b>P0-2 未接线</b>）</td><td>—</td></tr>
             <tr><td><code>/teacher/events</code></td><td>事件库管理（60 条，长沙体育新城背景）</td><td>—</td></tr>
             <tr><td><code>/teacher/rubric</code></td><td>量规配置（<b>P0-2 未接线</b>）</td><td>—</td></tr>
-            <tr><td><code>/teacher/archives</code></td><td>查看全班学生存档并下载</td><td>/api/teacher/archives/*</td></tr>
+            <tr><td><code>/teacher/archives</code></td><td>查看全班学生存档并下载（教师端页面均已移入 <code>(panel)</code> 组，带独立布局与口令鉴权）</td><td>/api/teacher/archives/*</td></tr>
+            <tr><td><code>/admin/models</code></td><td><b>模型配置</b>（2026-12-31）：多通道增删改、启停、调优先级、测试连接；密钥只显尾号</td><td>/api/admin/channels, /api/admin/channels/[id], /api/admin/channels/test</td></tr>
+            <tr><td><code>/admin/settings</code></td><td><b>闸门与阈值</b>：任务去重阈值、顺序/原话闸门开关、历史条数、教师补充指令、教师/管理员口令修改</td><td>GET/PUT /api/admin/settings, POST /api/admin/access-code</td></tr>
+            <tr><td><code>/admin/students</code></td><td><b>班级与学生</b>：班级增删改、单个/批量导入学生、调整学生班级、查看已解锁节点数</td><td>GET/POST/PATCH /api/admin/students, POST/PATCH/DELETE /api/admin/classes</td></tr>
           </tbody>
         </table>
       </div>
     </details>
 
     <details>
-      <summary>L2 应用层 · 22 个路由清单</summary>
+      <summary>L2 应用层 · 33 个路由清单</summary>
       <div class="det-body">
         <table>
           <thead><tr><th style="width:260px">路由</th><th style="width:80px">方法</th><th>说明</th></tr></thead>
@@ -645,13 +650,24 @@
             <tr><td><code>/api/teacher/archives</code></td><td><span class="tag get">GET</span></td><td>全班学生存档列表</td></tr>
             <tr><td><code>/api/teacher/archives/[id]</code></td><td><span class="tag get">GET</span></td><td>教师查看单份存档</td></tr>
             <tr><td><code>/api/teacher/archives/[id]/download</code></td><td><span class="tag get">GET</span></td><td>教师下载存档</td></tr>
+            <tr><td><code>/api/teacher/login</code></td><td><span class="tag post">POST</span></td><td><b>教师口令登录</b>（2026-12-31）：校验口令 → 签发 <code>bp_teacher</code> 签名 Cookie；带失败节流</td></tr>
+            <tr><td><code>/api/teacher/logout</code></td><td><span class="tag post">POST</span></td><td>退出教师端（若为管理员会话一并清除）</td></tr>
+            <tr><td><code>/api/admin/login</code></td><td><span class="tag post">POST</span></td><td><b>管理员口令登录</b>：签发 <code>bp_admin</code> 签名 Cookie</td></tr>
+            <tr><td><code>/api/admin/logout</code></td><td><span class="tag post">POST</span></td><td>退出管理后台</td></tr>
+            <tr><td><code>/api/admin/channels</code></td><td><span class="tag get">GET</span> <span class="tag post">POST</span></td><td>模型通道列表（密钥仅尾号）/ 新增通道（密钥加密入库）</td></tr>
+            <tr><td><code>/api/admin/channels/[id]</code></td><td><span class="tag get">PATCH</span> <span class="tag del">DELETE</span></td><td>修改 / 删除通道（apiKey 留空 = 不改密钥）</td></tr>
+            <tr><td><code>/api/admin/channels/test</code></td><td><span class="tag post">POST</span></td><td>测试通道连通性：发一次最小请求，返回可用/欠费/鉴权/限流原因</td></tr>
+            <tr><td><code>/api/admin/settings</code></td><td><span class="tag get">GET</span> <span class="tag put">PUT</span></td><td>读取 / 保存闸门与阈值配置（<code>app_settings</code>）</td></tr>
+            <tr><td><code>/api/admin/access-code</code></td><td><span class="tag post">POST</span></td><td>修改教师/管理员口令（HMAC 哈希存储）</td></tr>
+            <tr><td><code>/api/admin/students</code></td><td><span class="tag get">GET</span> <span class="tag post">POST</span> <span class="tag get">PATCH</span></td><td>学生名单（含解锁节点数）/ 单个或批量添加 / 调整班级</td></tr>
+            <tr><td><code>/api/admin/classes</code></td><td><span class="tag post">POST</span> <span class="tag get">PATCH</span> <span class="tag del">DELETE</span></td><td>班级新建 / 重命名 / 删除（删班不删学生，改「未分班」）</td></tr>
           </tbody>
         </table>
       </div>
     </details>
 
     <details>
-      <summary>L3 领域层 · 6 个模块的职责边界</summary>
+      <summary>L3 领域层 · 9 个模块的职责边界</summary>
       <div class="det-body">
         <table>
           <thead><tr><th style="width:160px">模块</th><th>职责</th><th style="width:300px">关键导出 / 约束</th></tr></thead>
@@ -662,7 +678,10 @@
             <tr><td><code>archive-compose.ts</code></td><td>生成可迁移到豆包/DeepSeek 的提示词 + 完整交互文档</td><td><code>composeTransferPrompt()</code> / <code>composeTranscript()</code></td></tr>
             <tr><td><code>guards.ts</code></td><td>5 道反博弈闸门，应用层强制执行</td><td>退让上限 2、改写率阈值 0.3、抽检率 0.2、自提策略系数 1.2</td></tr>
             <tr><td><code>session.ts</code></td><td><b>学号鉴权</b>：签名 Cookie 签发/校验、按学号建档、每人独立文档；另保留演示用户常量供教师端用</td><td><code>createSessionToken()</code> / <code>verifySessionToken()</code> / <code>getSessionIds()</code> / <code>getOrCreateDocForUser()</code>；密钥存 <code>data/.session-secret</code></td></tr>
-            <tr><td><code>task-fingerprint.ts</code></td><td><b>任务指纹去重</b>：把 AI 派的取证任务拆成 人数/人群/地点/问题/交付物 五要素，加权比对，识别"又派了同一个任务"</td><td><code>buildFingerprint()</code> / <code>fingerprintSimilarity()</code> / <code>detectRepeatedTask()</code> / <code>buildAntiRepeatDirective()</code>；阈值 <code>TASK_REPEAT_THRESHOLD=0.68</code></td></tr>
+            <tr><td><code>task-fingerprint.ts</code></td><td><b>任务指纹去重</b>：把 AI 派的取证任务拆成 人数/人群/地点/问题/交付物 五要素，加权比对，识别"又派了同一个任务"</td><td><code>buildFingerprint()</code> / <code>fingerprintSimilarity()</code> / <code>detectRepeatedTask()</code> / <code>buildAntiRepeatDirective()</code>；阈值默认 <code>0.68</code>，可由 <code>app_settings.task_repeat_threshold</code> 覆盖</td></tr>
+            <tr><td><code>auth.ts</code></td><td><b>教师/管理后台口令鉴权</b>（2026-12-31）：角色 Cookie 签发验签、口令校验（哈希）、登录失败节流、API 统一守卫</td><td><code>verifyAccessCode()</code> / <code>setRoleCookie()</code> / <code>hasRole()</code> / <code>denyUnlessTeacher()</code> / <code>denyUnlessAdmin()</code>；<code>bp_teacher</code> / <code>bp_admin</code> 独立 Cookie</td></tr>
+            <tr><td><code>model-config.ts</code></td><td><b>模型通道路由与密钥保护</b>（2026-12-31）：多通道读取（优先级升序）、AES-256-GCM 加解密、密钥掩码、错误归类、通道连通性测试</td><td><code>resolveChannels()</code> / <code>encryptSecret()</code> / <code>classifyModelError()</code> / <code>testChannel()</code>；库中无启用通道才回退环境变量</td></tr>
+            <tr><td><code>settings.ts</code></td><td><b>系统配置读写</b>（2026-12-31）：阈值/闸门开关/历史条数/补充指令的默认值、校验与持久化</td><td><code>getSettings()</code> / <code>updateSettings()</code> / <code>validateSettings()</code>；存 <code>app_settings</code></td></tr>
           </tbody>
         </table>
         <ul>
@@ -674,7 +693,7 @@
     </details>
 
     <details>
-      <summary>L4 数据层 · 20 张表按域清单</summary>
+      <summary>L4 数据层 · 22 张表按域清单</summary>
       <div class="det-body">
         <table>
           <thead><tr><th style="width:130px">域</th><th style="width:230px">表</th><th>用途</th></tr></thead>
@@ -685,10 +704,13 @@
             <tr><td>积分券</td><td><code>coupon_defs</code> <code>credit_accounts</code> <code>credit_ledger</code></td><td>券定义、余额与规则、流水</td></tr>
             <tr><td>跑机模拟</td><td><code>sim_assumptions</code> <code>sim_events</code> <code>sim_rounds</code> <code>sim_decisions</code> <code>sim_outcomes</code></td><td>初始假设、60 条事件、4 回合、决策留痕、结算结果</td></tr>
             <tr><td>提示词存档</td><td><code>chat_archives</code></td><td>可迁移提示词 + 交互文档 + 状态快照，唯一约束 (userId, docId, version)</td></tr>
+            <tr><td>系统配置</td><td><code>model_channels</code> <code>app_settings</code></td><td><b>2026-12-31 新增</b>：模型通道（baseUrl / 加密密钥 / 模型名 / 优先级 / 启停）与系统配置键值表（任务重复阈值、闸门开关、历史条数、补充指令、口令哈希）</td></tr>
           </tbody>
         </table>
         <ul>
           <li>数据库文件位于 <code>data/*.db</code>，由 <code>src/db/index.ts</code> 用 better-sqlite3 直连，Drizzle ORM 做类型映射。</li>
+          <li><b>新表幂等建表：</b><code>model_channels</code> 与 <code>app_settings</code> 在 <code>src/db/index.ts</code> 模块加载时 <code>CREATE TABLE IF NOT EXISTS</code>，线上老库部署后自动补表，无需另跑迁移；<code>scripts/init-db.mjs</code> 同步写入同样 DDL。</li>
+          <li>模型 API Key 以 AES-256-GCM 加密存储（<code>api_key_enc</code>），加密 key 由会话密钥派生；任何接口都不回传明文，管理页只显示尾号。</li>
           <li>部署脚本打包时必须 <code>--exclude=./data</code>，否则会覆盖线上数据库。</li>
         </ul>
       </div>
@@ -747,6 +769,7 @@
     </table>
     <div class="callout">
       自提策略（<code>choice === "custom"</code>）评分系数 <code>×1.2</code>（<code>CUSTOM_STRATEGY_BONUS</code>），结果叙事由学生理由说服力决定，期末口试追问。
+      <br/><b>闸门可配置（2026-12-31）：</b>顺序闸门开关、原话数量闸门（默认关）及门槛、任务重复阈值（默认 0.68）、历史消息条数、教师补充指令均可在管理后台「闸门与阈值」页调整，存 <code>app_settings</code>，下一轮对话即生效；<code>chat/route.ts</code> 会把闸门当前状态同步写进 AI 补充指令，避免 prompt 与开关不一致。
     </div>
   </section>
 
@@ -803,10 +826,16 @@
       <div class="fix"><b>修法（已落地）：</b>① <code>src/lib/ai.ts</code> 的 <code>request()</code> 改为<b>双层退避重试</b>——对 429/5xx 指数退避（1s→2s→4s + 抖动）+ 多把 key 轮换（<code>DASHSCOPE_API_KEY_BACKUP</code> 逗号分隔）；重试耗尽时区分「限流」与「真故障」给出可执行提示，不再让全班看到同一句无信息量报错。② 新增 <code>scripts/backup-db.sh</code>：用 sqlite3 <code>.backup</code> 做<b>一致性快照</b>（不是 cp —— WAL 模式下 cp 可能拷到损坏快照）+ 文件名带时间戳不覆盖 + 保留 30 天自动清理 + 每次 <code>integrity_check</code> 校验，损坏即报警；服务器 crontab <code>17 3 * * *</code> 每日 03:17 自动执行。</div>
     </div>
 
+    <div class="gap" style="border-left-color:var(--ok);background:var(--ok-bg);border-color:var(--ok-line)">
+      <h4 style="color:var(--ok)">模型欠费无法换通道 + 三端未分离 / 教师端无鉴权<span class="meta" style="color:var(--ok)">✅ 已修复 2026-12-31</span></h4>
+      <p><b>原症状：</b>① 模型 API Key 欠费（DashScope 返回 <code>Arrearage</code>）时全班 AI 学伴直接不可用；<code>ai.ts</code> 只读 <code>.env.local</code>，换模型/密钥必须登服务器改文件并重启。② 根布局只有一个侧边栏，学生登录后也能看到并点进全部教师端入口；<code>/teacher/*</code> 与 <code>/api/teacher/*</code> 完全无鉴权；侧边栏底部还硬编码「演示学生 student-demo」。</p>
+      <div class="fix"><b>修法（已落地）：</b>① <b>管理后台</b>（<code>/admin/login</code> 口令登录）：模型配置页新增 <code>model_channels</code> 多通道（名称/地址/密钥/模型/优先级/启停），密钥 AES-256-GCM 加密只显尾号，可单条测试连接；<code>ai.ts</code> 改为按优先级顺序尝试，<b>欠费/鉴权失败/限流自动切下一条</b>，全部失败给出每条通道原因与「请老师去后台换通道」提示；库中无启用通道时回退环境变量旧配置。② <b>三端分离</b>：根布局去掉侧边栏，拆为 <code>student/layout.tsx</code>（显示真实登录学生，替换硬编码占位）、<code>teacher/(panel)/layout.tsx</code>（教师页移入路由组）、<code>admin/(panel)/layout.tsx</code>；<code>middleware.ts</code> 按域名做 Cookie 分域守卫，教师/管理员口令登录签发独立签名 Cookie，所有 <code>/api/teacher/*</code> 加 <code>denyUnlessTeacher()</code> 守卫；首页改为学生/教师/管理三个入口。③ 新增 <code>app_settings</code> 配置表与后台两页（闸门与阈值、班级与学生）。</div>
+    </div>
+
     <div class="callout">
       <b>推进顺序与进度：</b>P0-3 鉴权 + P1-6 备份（保命与开门）→ P0-2 教师端接线（含 P1-5 口试）→ P1-4 AI 写 BP → P0-1 券产出。
-      <br/><b>已推进：</b>✅ P1-6 已修复（2026-11-02，限流退避 + 每日自动备份）· ✅ P0-3 已修复（2026-11-02，学号鉴权 + 每生独立文档）· 📋 需求基线已补（2026-11-04，用户故事 + 原型思路 + 交互流程）· ✅ 取证体验已修复（2026-11-04，取证清单 + 任务去重 + 取消引号硬闸门）· ✅ 依据与输入框已修复（2026-11-04，依据带判据原文 + 输入框多行自适应）· ⏳ P0-2 教师端接线进行中。
-      <br/><b>需求基线新增结论：</b>经用户故事梳理，发现<b>教师端鉴权缺失</b>（middleware matcher 仅 <code>/student/:path*</code> + <code>/api/:path*</code>，教师端页面根本不经过检查）已排在 P0-2 之首——学生端数据已按学号隔离，但教师端目前对全班敞开。
+      <br/><b>已推进：</b>✅ P1-6 已修复（2026-11-02，限流退避 + 每日自动备份）· ✅ P0-3 已修复（2026-11-02，学号鉴权 + 每生独立文档）· 📋 需求基线已补（2026-11-04，用户故事 + 原型思路 + 交互流程）· ✅ 取证体验已修复（2026-11-04，取证清单 + 任务去重 + 取消引号硬闸门）· ✅ 依据与输入框已修复（2026-11-04，依据带判据原文 + 输入框多行自适应）· ✅ 三端分离 + 教师端口令鉴权 + 管理后台（模型多通道/闸门阈值/班级名单）已落地（2026-12-31）· ⏳ P0-2 教师端「抽样覆核 / 量规录入」接线进行中。
+      <br/><b>需求基线新增结论：</b>经用户故事梳理，发现<b>教师端鉴权缺失</b>（middleware matcher 仅 <code>/student/:path*</code> + <code>/api/:path*</code>，教师端页面根本不经过检查）已排在 P0-2 之首——<b>2026-12-31 已用教师/管理员口令登录补齐</b>；学生端数据按学号隔离，教师端现需 <code>bp_teacher</code>/<code>bp_admin</code> 签名 Cookie 方可进入。
     </div>
   </section>
 

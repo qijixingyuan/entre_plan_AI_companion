@@ -32,7 +32,7 @@ const SESSION_TTL_SECONDS = 7 * 24 * 3600;
  * 签名密钥：优先读环境变量，否则在 data/.session-secret 自动生成并持久化。
  * 绝不能用「公开常量」当密钥 —— 那等于任何人算出同样 HMAC 就能伪造 Cookie。
  */
-function getSessionSecret(): string {
+export function getSessionSecret(): string {
   const env = process.env.SESSION_SECRET;
   if (env && env.length >= 32) return env;
 

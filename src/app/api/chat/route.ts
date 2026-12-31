@@ -4,8 +4,9 @@ import { db, schema } from "@/db";
 import { eq, and } from "drizzle-orm";
 import { getSessionIds } from "@/lib/session";
 import { loadContext, DECISION_NODES, type DecisionNodeKey } from "@/lib/context";
-import { checkSequenceGate } from "@/lib/guards";
+import { checkSequenceGate, checkCustomerEvidenceGate } from "@/lib/guards";
 import { detectRepeatedTask, buildAntiRepeatDirective } from "@/lib/task-fingerprint";
+import { getSettings } from "@/lib/settings";
 
 /** 只接受 5 个法定节点，防止模型输出脏 key 污染数据库 */
 function asNodeKey(v: string | undefined): DecisionNodeKey | null {
@@ -62,10 +63,13 @@ export async function POST(req: NextRequest) {
   }
   const studentText = content.trim();
 
-  // 历史上下文（只取最近 20 条）+ 推算当前待推进节点
+  // 管理后台可调参数（2026-12-31）：任务重复阈值、闸门开关、历史条数、补充指令
+  const settings = await getSettings();
+
+  // 历史上下文（默认只取最近 20 条，可在后台调）+ 推算当前待推进节点
   const ctx = await loadContext();
   const history: ChatMessage[] = ctx.aiMessages
-    .slice(-20)
+    .slice(-settings.history_message_limit)
     .map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
   history.push({ role: "user", content: studentText });
 
@@ -83,17 +87,42 @@ export async function POST(req: NextRequest) {
     .slice(-4)
     .map((m) => m.content.replace(/^\s*\[\[[^\]]*\]\]\s*\n?/, ""));
 
-  let raw = await callLLM(history, currentNode?.key ?? null);
+  // 闸门状态必须同步告诉 AI——否则 prompt 里写死的「已停用/始终开启」会与后台开关不一致，
+  // 造成 AI 自己数引号或无视已关闭的闸门（DEV-GUIDE 踩坑记录：prompt 与代码必须一致）。
+  const gateStatus = [
+    settings.quote_gate_enabled
+      ? `【闸门状态】原话数量硬闸门已由教师在后台启用：customer 放行需证据含至少 ${settings.quote_gate_threshold} 处带引号的原话引用。`
+      : "",
+    settings.sequence_gate_enabled
+      ? ""
+      : "【闸门状态】顺序闸门已由教师在后台关闭，各承重节点按判据表正常判断即可。",
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const extraInstruction = [gateStatus, settings.guard_extra_instruction]
+    .filter(Boolean)
+    .join("\n\n");
+
+  let raw = await callLLM(history, currentNode?.key ?? null, {
+    extraInstruction,
+  });
   let { body: replyBody, tag } = parseAITag(raw);
 
   if (priorReplies.length > 0) {
-    const repeat = detectRepeatedTask(replyBody, priorReplies);
+    const repeat = detectRepeatedTask(
+      replyBody,
+      priorReplies,
+      settings.task_repeat_threshold
+    );
     if (repeat) {
       const antiRepeat = buildAntiRepeatDirective({
         score: repeat.score,
         prevTask: repeat.prevTask,
       });
-      raw = await callLLM(history, currentNode?.key ?? null, { antiRepeat });
+      raw = await callLLM(history, currentNode?.key ?? null, {
+        antiRepeat,
+        extraInstruction,
+      });
       const reparsed = parseAITag(raw);
       replyBody = reparsed.body;
       tag = reparsed.tag;
@@ -111,10 +140,29 @@ export async function POST(req: NextRequest) {
   let effectiveUnlock: DecisionNodeKey | null = unlockKey;
   let gateNote: string | null = null;
 
-  const seq = checkSequenceGate(unlockKey, currentNode?.key ?? null);
-  if (!seq.allowed) {
-    effectiveUnlock = null;
-    gateNote = seq.detail ?? "顺序闸门：只能逐级放行，不能跳节点。";
+  // 顺序闸门（管理后台可关，默认开）：只许放行「当前待推进节点」，越级直接拦截。
+  if (settings.sequence_gate_enabled) {
+    const seq = checkSequenceGate(unlockKey, currentNode?.key ?? null);
+    if (!seq.allowed) {
+      effectiveUnlock = null;
+      gateNote = seq.detail ?? "顺序闸门：只能逐级放行，不能跳节点。";
+    }
+  }
+
+  // 原话数量闸门（2026-11-04 停用，默认关；教师可在后台重新启用并调门槛）
+  if (!gateNote && effectiveUnlock === "customer" && settings.quote_gate_enabled) {
+    const customerText =
+      ctx.aiMessages
+        .filter((m) => m.role === "user")
+        .map((m) => m.content)
+        .join("\n") +
+      "\n" +
+      studentText;
+    const q = checkCustomerEvidenceGate(customerText, settings.quote_gate_threshold);
+    if (!q.passed) {
+      effectiveUnlock = null;
+      gateNote = q.detail ?? "原话数量闸门未通过。";
+    }
   }
 
   // 闸门拦截时，用系统硬闸门结论覆盖 AI 的「通过」判定（对话记录须真实）

@@ -159,112 +159,149 @@ export function parseAITag(raw: string): { body: string; tag: AITag | null } {
 }
 
 /**
- * 重试策略：针对 429（限流）与 5xx（服务端临时故障）做指数退避重试。
+ * 2026-12-31 改造为「多通道顺序故障切换」：
+ *  - 通道来源：管理后台 /admin/models 配置的 model_channels（按 priority 升序），
+ *    库里没有启用的通道时才回退 .env.local 旧配置（见 model-config.ts resolveChannels）；
+ *  - 单条通道遇到欠费/额度用尽、密钥无效（鉴权失败）→ 不重试，立刻切下一条；
+ *  - 限流（429）或上游 5xx → 在该通道内退避重试一次，仍失败再切下一条；
+ *  - 全部失败时给出「每条通道为什么失败」与可执行提示（找老师去后台换通道）。
  *
- * 背景（2026-11-02 落地，架构文档 §6 P1-6）：
- * 全班 40 人同时上课时，每人一轮对话要调 AI 2-3 次，一节课 100+ 次调用，
- * 同一把 DASHSCOPE_API_KEY 必然大面积 429。原实现撞到 429 直接返回一句
- * "服务暂时不可用"，学生看到的是失败，教师看到的是"全班崩了"。
- * 现在改为：可重试错误自动退避重试，扛过短时限流窗口；
- * 真的扛不住时，给出"这是限流不是你的错，等 X 秒再试"的可执行提示。
+ * 背景：2026-12-31 原密钥欠费（Arrearage），仅读 env 的实现全班直接不可用，
+ * 且换通道必须登服务器改文件重启——这正是加管理后台的原因。
  */
-const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
-const MAX_RETRIES = 3;
-const BASE_DELAY_MS = 1000;
-/** 备用密钥轮换：多把 key 轮着用，分散单 key 配额（DEV-GUIDE §9 未完成项 3） */
-function getApiKeys(): string[] {
-  const primary = process.env.DASHSCOPE_API_KEY;
-  const extra = (process.env.DASHSCOPE_API_KEY_BACKUP || "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return [primary, ...extra].filter((k): k is string => Boolean(k));
-}
+import {
+  resolveChannels,
+  classifyModelError,
+  describeModelError,
+  type ModelErrorKind,
+} from "@/lib/model-config";
+
+const MAX_RETRIES_PER_CHANNEL = 1; // 每条通道最多再试 1 次
+const BASE_DELAY_MS = 800;
+const REQUEST_TIMEOUT_MS = 90_000;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+interface ChannelFailure {
+  channelName: string;
+  kind: ModelErrorKind;
+  status: number;
+}
+
+/** 全部通道失败时拼装可执行提示（学生看得懂、老师知道去哪修） */
+function composeFailureMessage(failures: ChannelFailure[]): string {
+  const lines = failures.map((f) => `· ${f.channelName}：${describeModelError(f.kind)}`);
+  const kinds = new Set(failures.map((f) => f.kind));
+  let hint: string;
+  if (kinds.has("quota")) {
+    hint =
+      "这是模型账户欠费或额度用尽，不是你的操作问题。请老师登录管理后台（/admin/models）更换可用通道或充值。";
+  } else if (kinds.has("auth")) {
+    hint = "模型通道密钥无效，请老师登录管理后台（/admin/models）检查通道配置。";
+  } else if (kinds.has("rate")) {
+    hint = "全班同时调用触发限流，等 30 秒后再发一次；若持续出现，请老师在管理后台增加通道。";
+  } else if (kinds.has("server") || kinds.has("network")) {
+    hint = "上游服务或网络暂时异常，请稍后再试；若持续出现请老师检查通道。";
+  } else {
+    hint = "请老师在管理后台（/admin/models）检查通道的地址、密钥与模型名。";
+  }
+  return `⚠️ AI 服务当前不可用——已依次尝试 ${failures.length} 条模型通道，均未成功：\n${lines.join("\n")}\n${hint}`;
+}
 
 async function request(
   systemPrompt: string,
   messages: ChatMessage[],
   maxTokens = 900
 ): Promise<string> {
-  const keys = getApiKeys();
-  const baseUrl =
-    process.env.DASHSCOPE_BASE_URL ||
-    "https://dashscope.aliyuncs.com/compatible-mode/v1";
-  const model = process.env.DASHSCOPE_MODEL || "deepseek-chat";
+  const { channels } = await resolveChannels();
 
-  if (keys.length === 0) {
-    return "⚠️ AI 服务未配置（缺少 DASHSCOPE_API_KEY），请联系教师。";
+  if (channels.length === 0) {
+    return "⚠️ AI 服务未配置：管理后台没有可用的模型通道，且环境变量未设置 DASHSCOPE_API_KEY。请老师登录管理后台（/admin/models）添加通道。";
   }
 
-  let lastStatus = 0;
-  let lastError = "";
+  const failures: ChannelFailure[] = [];
 
-  // 轮换 key × 退避重试，双层循环
-  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-    const apiKey = keys[attempt % keys.length];
-    try {
-      const res = await fetch(`${baseUrl}/chat/completions`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model,
-          messages: [{ role: "system", content: systemPrompt }, ...messages.slice(-20)],
-          temperature: 0.7,
-          max_tokens: maxTokens,
-        }),
-      });
+  for (const channel of channels) {
+    for (let attempt = 0; attempt <= MAX_RETRIES_PER_CHANNEL; attempt++) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
+      try {
+        const res = await fetch(`${channel.baseUrl}/chat/completions`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${channel.apiKey}`,
+          },
+          body: JSON.stringify({
+            model: channel.model,
+            messages: [{ role: "system", content: systemPrompt }, ...messages.slice(-20)],
+            temperature: 0.7,
+            max_tokens: maxTokens,
+          }),
+          signal: ctrl.signal,
+        });
+        clearTimeout(timer);
 
-      if (res.ok) {
-        const data = await res.json();
-        return data.choices?.[0]?.message?.content || "（AI 返回为空，请重试）";
+        if (res.ok) {
+          const data = await res.json();
+          return data.choices?.[0]?.message?.content || "（AI 返回为空，请重试）";
+        }
+
+        const text = await res.text();
+        const kind = classifyModelError(res.status, text);
+        console.error(
+          `LLM channel failed: ${channel.name} [${channel.model}] status=${res.status} kind=${kind} ${text.slice(0, 200)}`
+        );
+
+        // 欠费/密钥错误/模型名错误：重试无意义，直接换下一条通道
+        if (kind !== "rate" && kind !== "server") {
+          failures.push({ channelName: channel.name, kind, status: res.status });
+          break;
+        }
+
+        // 限流 / 5xx：同通道退避重试一次
+        if (attempt < MAX_RETRIES_PER_CHANNEL) {
+          const delay = BASE_DELAY_MS * Math.pow(2, attempt) + Math.floor(Math.random() * 400);
+          console.warn(`LLM retry ${channel.name} ${attempt + 1}/${MAX_RETRIES_PER_CHANNEL} after ${delay}ms (status=${res.status})`);
+          await sleep(delay);
+          continue;
+        }
+        failures.push({ channelName: channel.name, kind, status: res.status });
+      } catch (e) {
+        clearTimeout(timer);
+        const msg = e instanceof Error ? e.message : String(e);
+        console.error(`LLM channel exception: ${channel.name}`, msg);
+        if (attempt < MAX_RETRIES_PER_CHANNEL) {
+          await sleep(BASE_DELAY_MS);
+          continue;
+        }
+        failures.push({
+          channelName: channel.name,
+          kind: "network",
+          status: 0,
+        });
       }
-
-      lastStatus = res.status;
-      lastError = await res.text();
-
-      if (!RETRYABLE_STATUS.has(res.status) || attempt === MAX_RETRIES) {
-        console.error("LLM API error:", res.status, lastError);
-        break;
-      }
-    } catch (e) {
-      lastError = e instanceof Error ? e.message : String(e);
-      console.error("LLM call failed:", e);
-      if (attempt === MAX_RETRIES) break;
     }
-
-    // 指数退避 + 抖动，避免全班同时重试再次打爆
-    const delay = BASE_DELAY_MS * Math.pow(2, attempt) + Math.floor(Math.random() * 500);
-    console.warn(`LLM retry ${attempt + 1}/${MAX_RETRIES} after ${delay}ms (status=${lastStatus})`);
-    await sleep(delay);
   }
 
-  // 重试耗尽：区分「限流」与「真故障」，给出可执行提示
-  if (lastStatus === 429) {
-    return `⚠️ AI 服务当前被限流（全班同时用同一把密钥会触发），已自动重试 ${MAX_RETRIES} 次仍未成功。\n这不是你的操作问题——等 30 秒后再发一次即可。若持续出现，请告知教师需要加备用密钥。`;
-  }
-  if (lastStatus >= 500) {
-    return `⚠️ AI 服务暂时异常（${lastStatus}），已自动重试 ${MAX_RETRIES} 次仍未成功。请稍后再试，若持续出现请告知教师。`;
-  }
-  if (lastStatus) {
-    return `⚠️ AI 服务返回异常（${lastStatus}），请稍后重试。`;
-  }
-  return "⚠️ AI 服务连接失败，请检查网络后重试。";
+  return composeFailureMessage(failures);
 }
 
 /** AI 学伴的守门人对话 —— 注入「当前节点」的判据（更准、更省 token） */
 export async function callLLM(
   messages: ChatMessage[],
   nodeKey?: DecisionNodeKey | null,
-  opts?: { antiRepeat?: string | null }
+  opts?: { antiRepeat?: string | null; extraInstruction?: string | null }
 ): Promise<string> {
   const injected = await buildMethodologyInjection({ nodeKey: nodeKey ?? null, role: "gatekeeper" });
   const antiRepeat = opts?.antiRepeat?.trim();
-  const sys = [SYSTEM_PROMPT, injected ? `---\n\n# 方法论母本（评价与放行必须引用，禁止凭印象）\n${injected}` : "", antiRepeat ? `\n\n---\n\n${antiRepeat}` : ""]
+  const extra = opts?.extraInstruction?.trim();
+  const sys = [
+    SYSTEM_PROMPT,
+    injected ? `---\n\n# 方法论母本（评价与放行必须引用，禁止凭印象）\n${injected}` : "",
+    antiRepeat ? `\n\n---\n\n${antiRepeat}` : "",
+    extra ? `\n\n---\n\n# 教师补充要求（管理后台配置，优先遵守）\n${extra}` : "",
+  ]
     .filter(Boolean)
     .join("\n\n");
   return request(sys, messages, 900);

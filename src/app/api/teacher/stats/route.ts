@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import { db, schema } from "@/db";
 import { eq, count, desc } from "drizzle-orm";
+import { denyUnlessTeacher } from "@/lib/auth";
 
 /** GET /api/teacher/stats — 班级统计总览 */
 export async function GET() {
+  const deny = await denyUnlessTeacher();
+  if (deny) return deny;
   const totalUsers = await db.select({ c: count() }).from(schema.users);
   const totalRecords = await db.select({ c: count() }).from(schema.recordCards);
   const totalDecisions = await db.select({ c: count() }).from(schema.loadBearingDecisions);

@@ -132,25 +132,28 @@ function escapeForRegExp(s: string): string {
  *
  * **保留本函数不删**：教师若想恢复硬闸门，改 route.ts 一处调用即可（见下）。
  */
-export function checkCustomerEvidenceGate(customerStageText: string): {
+export function checkCustomerEvidenceGate(
+  customerStageText: string,
+  threshold: number = CUSTOMER_QUOTE_THRESHOLD
+): {
   passed: boolean;
   count: number;
   threshold: number;
   detail?: string;
 } {
   const count = countVerbatimQuotes(customerStageText);
-  if (count < CUSTOMER_QUOTE_THRESHOLD) {
+  if (count < threshold) {
     return {
       passed: false,
       count,
-      threshold: CUSTOMER_QUOTE_THRESHOLD,
+      threshold,
       detail:
-        `系统硬性闸门：customer 放行需证据中至少含 ${CUSTOMER_QUOTE_THRESHOLD} 处原话引用` +
+        `系统硬性闸门：customer 放行需证据中至少含 ${threshold} 处原话引用` +
         `（用「」/" " 包裹的真实访谈原话），当前仅 ${count} 处。` +
         `请继续去现场访谈，把家长/学员的一手原话带回来，再申请放行。`,
     };
   }
-  return { passed: true, count, threshold: CUSTOMER_QUOTE_THRESHOLD };
+  return { passed: true, count, threshold };
 }
 
 /**

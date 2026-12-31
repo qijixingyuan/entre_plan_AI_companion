@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db, schema } from "@/db";
 import { eq, desc, inArray, isNotNull } from "drizzle-orm";
+import { denyUnlessTeacher } from "@/lib/auth";
 
 /**
  * GET /api/teacher/archives — 全体学生的存档总览（教师端）
@@ -12,6 +13,8 @@ import { eq, desc, inArray, isNotNull } from "drizzle-orm";
  * 可选参数 ?userId=xxx 只看某个学生。
  */
 export async function GET(req: NextRequest) {
+  const deny = await denyUnlessTeacher();
+  if (deny) return deny;
   const filterUser = req.nextUrl.searchParams.get("userId");
 
   const rows = await db

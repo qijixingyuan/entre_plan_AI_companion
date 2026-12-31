@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { db, schema } from "@/db";
 import { eq } from "drizzle-orm";
+import { denyUnlessTeacher } from "@/lib/auth";
 
 /**
  * GET /api/teacher/archives/[id]/download?kind=prompt|transcript|both
@@ -11,6 +12,8 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const deny = await denyUnlessTeacher();
+  if (deny) return deny;
   const { id } = await params;
   const kind = req.nextUrl.searchParams.get("kind") ?? "both";
 

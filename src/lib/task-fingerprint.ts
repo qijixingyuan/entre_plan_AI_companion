@@ -178,7 +178,8 @@ export function extractTaskText(replyBody: string): string {
  */
 export function detectRepeatedTask(
   currentBody: string,
-  historyBodies: string[]
+  historyBodies: string[],
+  threshold: number = TASK_REPEAT_THRESHOLD
 ): { index: number; score: number; prevTask: string } | null {
   const cur = extractTaskText(currentBody);
   if (!cur.trim()) return null;
@@ -189,7 +190,7 @@ export function detectRepeatedTask(
     const prev = extractTaskText(h);
     if (!prev.trim()) return;
     const score = fingerprintSimilarity(curFp, buildFingerprint(prev));
-    if (score >= TASK_REPEAT_THRESHOLD && (!best || score > best.score)) {
+    if (score >= threshold && (!best || score > best.score)) {
       best = { index: i, score, prevTask: prev };
     }
   });

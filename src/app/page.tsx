@@ -2,8 +2,8 @@ import Link from "next/link";
 
 export default function Home() {
   return (
-    <div className="px-8 py-12">
-      <div className="mx-auto max-w-2xl text-center">
+    <div className="min-h-screen w-full px-8 py-12">
+      <div className="mx-auto max-w-4xl text-center">
         <h1 className="text-3xl font-bold tracking-tight">
           🧠 创业计划书 AI 协作 Harness
         </h1>
@@ -13,29 +13,41 @@ export default function Home() {
           AI 可以出终稿，但承重决策必须由你拍板——认知参与锁在决策、评价与修复之中。
         </p>
 
-        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Link
             href="/login"
-            className="rounded-2xl border-2 border-blue-200 bg-blue-50/50 px-8 py-10 text-left hover:border-blue-400 hover:shadow-md transition"
+            className="rounded-2xl border-2 border-blue-200 bg-blue-50/50 px-6 py-9 text-left hover:border-blue-400 hover:shadow-md transition"
           >
             <div className="text-2xl">🎓</div>
             <div className="mt-3 text-lg font-semibold text-blue-900">学生端</div>
             <p className="mt-1 text-sm text-blue-700">
-              输入姓名与学号进入 · 决策卡 → AI 认知伙伴 → BP 写作 → 跑机检验
+              输入姓名与学号进入 · AI 学伴 → 决策卡 → BP 写作 → 跑机检验
             </p>
             <div className="mt-4 text-xs text-blue-600">进入学习 →</div>
           </Link>
 
           <Link
-            href="/teacher/dashboard"
-            className="rounded-2xl border-2 border-emerald-200 bg-emerald-50/50 px-8 py-10 text-left hover:border-emerald-400 hover:shadow-md transition"
+            href="/teacher/login"
+            className="rounded-2xl border-2 border-emerald-200 bg-emerald-50/50 px-6 py-9 text-left hover:border-emerald-400 hover:shadow-md transition"
           >
             <div className="text-2xl">👩‍🏫</div>
             <div className="mt-3 text-lg font-semibold text-emerald-900">教师端</div>
             <p className="mt-1 text-sm text-emerald-700">
-              班级看板 → 量规配置 → 抽样覆核 → 事件库管理
+              口令登录 · 班级看板 → 量规配置 → 抽样覆核 → 事件库
             </p>
-            <div className="mt-4 text-xs text-emerald-600">进入管理 →</div>
+            <div className="mt-4 text-xs text-emerald-600">进入教师端 →</div>
+          </Link>
+
+          <Link
+            href="/admin/login"
+            className="rounded-2xl border-2 border-violet-200 bg-violet-50/50 px-6 py-9 text-left hover:border-violet-400 hover:shadow-md transition"
+          >
+            <div className="text-2xl">⚙️</div>
+            <div className="mt-3 text-lg font-semibold text-violet-900">管理后台</div>
+            <p className="mt-1 text-sm text-violet-700">
+              口令登录 · 模型配置 → 闸门阈值 → 班级与学生
+            </p>
+            <div className="mt-4 text-xs text-violet-600">进入后台 →</div>
           </Link>
         </div>
 

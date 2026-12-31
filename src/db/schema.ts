@@ -229,3 +229,26 @@ export const chatArchives = sqliteTable(
   },
   (t) => [uniqueIndex("archive_user_doc_version").on(t.userId, t.docId, t.version)]
 );
+
+// ---------- 12. 管理后台：模型通道与系统配置（2026-12-31） ----------
+// 背景：模型账户欠费/额度用完时，ai.ts 原本只能读 .env.local，换模型或换密钥必须
+// 登服务器改文件 + 重启。改为后台可配多通道，调用时先查库；库为空才回退 env。
+export const modelChannels = sqliteTable("model_channels", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(), // 通道名，如「百炼-通义」「DeepSeek官方」
+  baseUrl: text("base_url").notNull(), // OpenAI 兼容接口地址（不含 /chat/completions）
+  apiKeyEnc: text("api_key_enc").notNull(), // AES-256-GCM 密文，绝不存明文
+  apiKeyHint: text("api_key_hint").notNull().default(""), // 仅显示尾号，如 ****3f2a
+  model: text("model").notNull(),
+  priority: integer("priority").notNull().default(100), // 数字越小越先用
+  enabled: integer("enabled").notNull().default(1),
+  note: text("note"),
+  createdAt: text("created_at").notNull().$defaultFn(() => new Date().toISOString()),
+  updatedAt: text("updated_at").notNull().$defaultFn(() => new Date().toISOString()),
+});
+
+export const appSettings = sqliteTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: text("updated_at").notNull().$defaultFn(() => new Date().toISOString()),
+});

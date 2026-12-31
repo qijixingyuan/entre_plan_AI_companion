@@ -126,6 +126,16 @@ CREATE TABLE IF NOT EXISTS chat_archives (
   created_at TEXT NOT NULL,
   UNIQUE(user_id, doc_id, version)
 );
+CREATE TABLE IF NOT EXISTS model_channels (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, base_url TEXT NOT NULL,
+  api_key_enc TEXT NOT NULL, api_key_hint TEXT NOT NULL DEFAULT '',
+  model TEXT NOT NULL, priority INTEGER NOT NULL DEFAULT 100,
+  enabled INTEGER NOT NULL DEFAULT 1, note TEXT,
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS app_settings (
+  key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL
+);
 `);
 
 // 种子：6 券

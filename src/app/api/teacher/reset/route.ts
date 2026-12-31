@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db, schema } from "@/db";
 import { eq, inArray, and } from "drizzle-orm";
 import { DEMO_USER_ID, DEMO_DOC_ID, DEFAULT_MODULE_ID } from "@/lib/session";
+import { denyUnlessTeacher } from "@/lib/auth";
 
 /**
  * POST /api/teacher/reset — 清空学生全过程数据，回到干净的初始状态
@@ -11,6 +12,8 @@ import { DEMO_USER_ID, DEMO_DOC_ID, DEFAULT_MODULE_ID } from "@/lib/session";
  * 重建：4 个待决策的跑机回合（计划书必须重新挨过 4 次冲击才能汇总）
  */
 export async function POST() {
+  const deny = await denyUnlessTeacher();
+  if (deny) return deny;
   const now = new Date().toISOString();
 
   // 1. 对话 → 提案

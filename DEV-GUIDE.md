@@ -156,8 +156,7 @@ ssh luoyu 'export PATH=/www/server/nodejs/v20.18.0/bin:$PATH; cd /www/wwwroot/bp
 
 ## 九、当前未完成（按优先级）
 
-1. ~~学号登录鉴权~~ ✅ 学生端已完成（2026-11-02，姓名+学号无密码，签名 Cookie + 每生独立文档）。
-   ⚠️ **教师端鉴权仍待补**（`/teacher/*` 与 `/api/teacher/*` 当前无鉴权，middleware 明确放行）。
+1. ~~学号登录鉴权 + 教师/管理员口令鉴权 + 三端分离~~ ✅（学生 2026-11-02；教师/管理员 2026-12-31，见第十三章）。剩余：教师端「抽样覆核 / 量规录入」接线（P0-2）。
 2. ~~每日自动备份 crontab~~ ✅ 已完成（2026-11-02，`scripts/backup-db.sh`，crontab `17 3 * * *`）
 3. ~~API 限流应对~~ ✅ 已完成（2026-11-02，指数退避重试 + 多 key 轮换）
    ⚠️ 备用密钥仍需用户提供：设环境变量 `DASHSCOPE_API_KEY_BACKUP`（逗号分隔多把）
@@ -416,3 +415,67 @@ P0-1 券无产出 / P0-2 教师端空壳 / P0-3 无鉴权 / P1-4 AI 无写BP闭�
   | 教师端功能接通/仍空壳 | 第三章 教师工作台 + 第六章 |
   | 方法论母本接入 | 第七章 方法论缺口 |
 - 教师版同样跑 `node scripts/check-arch-html.mjs "系统架构_教师版.html"` 校验配色（脚本已支持路径参数）。
+
+---
+
+## 十三、三端分离、口令鉴权与模型通道路由（2026-12-31 立，不可违背）
+
+**起因**：模型密钥欠费（DashScope 返回 `Arrearage`）全班不可用，而 `ai.ts` 只读 `.env.local`，
+换 key 必须登服务器改文件 + 重启；同时根布局只有一个侧边栏，学生能看到教师端全部入口，
+`/teacher/*` 无鉴权，侧边栏硬编码「演示学生 student-demo」。
+
+### 1. 三端分离（学生 / 教师 / 管理后台）
+
+| 端 | 路径 | 布局文件 | 守卫 Cookie |
+|---|---|---|---|
+| 学生端 | `/student/*` | `src/app/student/layout.tsx` | `bp_session`（HMAC，学号） |
+| 教师端 | `/teacher/*`（页面已移入 `teacher/(panel)/`） | `src/app/teacher/(panel)/layout.tsx` | `bp_teacher` 或 `bp_admin` |
+| 管理后台 | `/admin/*`（`admin/(panel)/`） | `src/app/admin/(panel)/layout.tsx` | `bp_admin` |
+| 登录页 | `/login` · `/teacher/login` · `/admin/login` | 无侧边栏 | — |
+
+- 根布局 `src/app/layout.tsx` **不再放侧边栏**，侧边栏抽成 `src/components/AppSidebar.tsx`（按端传链接与主色：学生蓝 / 教师绿 / 后台紫）。
+- 学生侧边栏底部显示**真实登录学生**姓名 + 学号（由 `student/layout.tsx` 查库），**禁止再写死占位名**。
+- `middleware.ts` 的 `matcher` 覆盖 `/student/:path*`、`/teacher/:path*`、`/admin/:path*`、`/api/:path*`；
+  **放行名单（`publicPrefixes`）必须写在分域判断之前**，且必须包含 `/teacher/login`、`/api/teacher/login|logout`、`/admin/login`、`/api/admin/login|logout`，否则会重定向死循环。
+- middleware 只做 Cookie 存在性粗判（edge 无 node crypto）；**真正的签名校验**在 layout（`isTeacherOrAdmin()` / `hasRole("admin")`）与各 API 路由（`denyUnlessTeacher()` / `denyUnlessAdmin()`）里。`/api/teacher/*` 5 个旧路由全部已加守卫，新增教师/管理 API **必须**加。
+- 教师端/后台登录口令：优先读 `app_settings` 的 `teacher_access_code_hash` / `admin_access_code_hash`（HMAC 存哈希，不存明文），无记录时回退环境变量 `TEACHER_ACCESS_CODE` / `ADMIN_ACCESS_CODE`。**两者都没有 → 该端无法登录**（会提示去设置环境变量）。管理员可在后台「闸门与阈值 → 登录口令」修改，修改后立即生效。
+- 登录失败节流：同 IP+角色 5 分钟内失败 10 次锁 5 分钟（进程内内存 Map，重启清零）。
+
+### 2. 模型多通道（`model_channels`）
+
+- 管理后台「模型配置」可增删改通道：`name / baseUrl（OpenAI 兼容，不含 /chat/completions）/ apiKey / model / priority（越小越先用）/ enabled / note`。
+- **密钥只以 AES-256-GCM 密文入库**（`api_key_enc`），加密 key 由 `SESSION_SECRET`（或 `data/.session-secret`）派生；任何接口只回传 `apiKeyHint`（尾号）。⚠️ **`data/.session-secret` 必须随数据库一起保留**——它一变，已存的通道密钥全部解不开，需要在后台重新填写。
+- `src/lib/model-config.ts` 的 `resolveChannels()`：库里有启用通道 → 只用库里的（按 priority 升序）；**一条启用的都没有 → 回退 `.env.local` 的旧配置**（`DASHSCOPE_API_KEY` + `_BACKUP`）。即「后台配了通道，环境变量自动让位」。
+- `src/lib/ai.ts` 的 `request()`：逐通道尝试；错误归类 `classifyModelError()`：
+  - `quota`（欠费/额度用尽，含 `Arrearage`）、`auth`（401/403/密钥无效）、`bad_request` → **不重试，立刻换下一条**；
+  - `rate`（429）、`server`（5xx）、`network` → 同通道退避重试 1 次，仍失败再换；
+  - 全部失败：返回逐条原因 +「请老师到管理后台 /admin/models 更换通道」的可执行提示。
+- 新增通道后先在后台点「测试连接」（`POST /api/admin/channels/test`，发 `max_tokens:1` 的最小请求），再供学生使用。
+- 后台只允许填 OpenAI 兼容端点（百炼 / DeepSeek / 豆包方舟 / Kimi / 智谱等），不要假设某一家特有协议。
+
+### 3. 系统配置（`app_settings`）
+
+`src/lib/settings.ts` 读写，管理后台「闸门与阈值」页可改，**保存后下一轮学生对话生效**：
+
+| key | 默认 | 说明 |
+|---|---|---|
+| `task_repeat_threshold` | 0.68 | 任务重复判定阈值（0.3–1.0），`detectRepeatedTask(..., threshold)` |
+| `sequence_gate_enabled` | true | 顺序硬闸门开关 |
+| `quote_gate_enabled` | false | 原话数量硬闸门开关（2026-11-04 停用，可恢复） |
+| `quote_gate_threshold` | 3 | 原话条数门槛（1–20） |
+| `history_message_limit` | 20 | 每次调用带入的历史消息条数（2–60） |
+| `guard_extra_instruction` | 空 | 追加到守门人 system prompt 末尾的教师补充指令 |
+
+⚠️ **改闸门开关时必须同步告诉 AI 闸门状态**：`chat/route.ts` 会把 `quote_gate_enabled` / `sequence_gate_enabled` 的当前状态拼进 `extraInstruction` 注入 prompt，避免 prompt 里写死的「已停用 / 始终开启」与后台开关矛盾（同 2026-11-04 踩过的坑）。
+
+### 4. 班级与学生
+
+- 后台「班级与学生」：班级新建/重命名/删除（删班不删学生，学生 `class_id` 置空改「未分班」）；学生单个添加或批量粘贴（每行「姓名 学号」，调用 `findOrCreateUserByStudentNo`，已存在则复用，只更新姓名不改角色）；调整班级；列表显示已解锁节点数（`/5`）。
+
+### 5. 新表建表方式
+
+`model_channels`、`app_settings` 在 `src/db/index.ts` 模块加载时 `CREATE TABLE IF NOT EXISTS`（幂等，线上老库免迁移）；`scripts/init-db.mjs` 同步写入同样 DDL，保证新库一致。**以后新表照这个双写方式做，不许让线上库缺表。**
+
+### 6. 本地验证限制
+
+本机 `next dev` / `next build` 仍会被 WorkBuddy 安全删除钩子拦截（批量清理 `.next` 时触发 `SAFE_DELETE_BULK_CONFIRM_REQUIRED`），**本地只做 `npx tsc --noEmit` + `npx next lint`；运行验证一律在服务器部署后用线上地址做**。

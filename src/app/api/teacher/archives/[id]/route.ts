@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db, schema } from "@/db";
 import { eq } from "drizzle-orm";
+import { denyUnlessTeacher } from "@/lib/auth";
 
 /**
  * GET /api/teacher/archives/[id] — 教师查看单个存档的完整内容
@@ -11,6 +12,8 @@ export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const deny = await denyUnlessTeacher();
+  if (deny) return deny;
   const { id } = await params;
   const rows = await db
     .select()
