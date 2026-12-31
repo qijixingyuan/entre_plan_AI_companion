@@ -8,6 +8,12 @@ import { checkSequenceGate, checkCustomerEvidenceGate } from "@/lib/guards";
 import { detectRepeatedTask, buildAntiRepeatDirective } from "@/lib/task-fingerprint";
 import { getSettings } from "@/lib/settings";
 
+/** 系统兜底文案（不是 AI 的真实回复）：不进历史上下文，避免把报错喂给模型 */
+function isSystemFallbackReply(content: string): boolean {
+  const t = content.trimStart();
+  return t.startsWith("⚠️ ") || t.startsWith("（AI 返回为空");
+}
+
 /** 只接受 5 个法定节点，防止模型输出脏 key 污染数据库 */
 function asNodeKey(v: string | undefined): DecisionNodeKey | null {
   if (!v) return null;
@@ -69,6 +75,7 @@ export async function POST(req: NextRequest) {
   // 历史上下文（默认只取最近 20 条，可在后台调）+ 推算当前待推进节点
   const ctx = await loadContext();
   const history: ChatMessage[] = ctx.aiMessages
+    .filter((m) => !(m.role === "assistant" && isSystemFallbackReply(m.content)))
     .slice(-settings.history_message_limit)
     .map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
   history.push({ role: "user", content: studentText });
@@ -83,7 +90,7 @@ export async function POST(req: NextRequest) {
   // 若判定为实质重复，则带着「上一轮派了什么、这次必须换什么」的硬指令重跑一次。
   // 代价：仅在检测到重复时多一次模型调用（正常轮次零开销）。
   const priorReplies = ctx.aiMessages
-    .filter((m) => m.role === "assistant")
+    .filter((m) => m.role === "assistant" && !isSystemFallbackReply(m.content))
     .slice(-4)
     .map((m) => m.content.replace(/^\s*\[\[[^\]]*\]\]\s*\n?/, ""));
 

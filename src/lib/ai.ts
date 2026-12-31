@@ -174,11 +174,99 @@ import {
   classifyModelError,
   describeModelError,
   type ModelErrorKind,
+  type RuntimeChannel,
 } from "@/lib/model-config";
 
 const MAX_RETRIES_PER_CHANNEL = 1; // 每条通道最多再试 1 次
 const BASE_DELAY_MS = 800;
 const REQUEST_TIMEOUT_MS = 90_000;
+
+/**
+ * 思考型模型（2026-12-31 实测 DeepSeek 官方 deepseek-flash 默认开思考）会先输出
+ * reasoning_content，再输出 content；max_tokens 若被思考过程吃光，接口仍返回 200，
+ * 但 content 为空、finish_reason=length → 学生端只看到「（AI 返回为空，请重试）」。
+ * 兜底：空回复时依次尝试关思考的参数（各平台叫法不同）→ 最后放大 max_tokens 再试。
+ * 哪条参数成功就记住（按模型名），同一模型后续请求直接带上，不再多花一次调用。
+ */
+const NO_THINK_CACHE = new Map<string, Record<string, unknown>>();
+
+/** 从 /chat/completions 响应里取正文；兼容 content 为字符串或分段数组 */
+function extractContent(data: unknown): string {
+  const choices = (data as { choices?: Array<{ message?: { content?: unknown } }> } | null)?.choices;
+  const raw = choices?.[0]?.message?.content;
+  if (typeof raw === "string") return raw;
+  if (Array.isArray(raw)) {
+    return raw
+      .map((p) =>
+        p && typeof p === "object" && typeof (p as { text?: unknown }).text === "string"
+          ? (p as { text: string }).text
+          : ""
+      )
+      .join("");
+  }
+  return "";
+}
+
+interface EmptyReplyAttempt {
+  label: string;
+  patch: Record<string, unknown>;
+  maxTokens?: number;
+}
+
+/** 空回复时依次尝试：关思考（三家叫法）→ 放大 max_tokens（给思考过程留余量） */
+function emptyReplyAttempts(maxTokens: number): EmptyReplyAttempt[] {
+  return [
+    { label: "thinking=disabled", patch: { thinking: { type: "disabled" } } },
+    { label: "reasoning_effort=none", patch: { reasoning_effort: "none" } },
+    { label: "enable_thinking=false", patch: { enable_thinking: false } },
+    { label: `max_tokens=${Math.max(maxTokens * 4, 2048)}`, patch: {}, maxTokens: Math.max(maxTokens * 4, 2048) },
+  ];
+}
+
+/** 拿到 200 但正文为空时的补救调用；救回正文返回它，否则返回 null */
+async function rescueEmptyReply(
+  channel: Pick<RuntimeChannel, "baseUrl" | "apiKey" | "model">,
+  baseBody: Record<string, unknown>,
+  maxTokens: number
+): Promise<string | null> {
+  for (const a of emptyReplyAttempts(maxTokens)) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      const attemptBody: Record<string, unknown> = {
+        ...baseBody,
+        ...a.patch,
+        ...(a.maxTokens ? { max_tokens: a.maxTokens } : {}),
+      };
+      const res = await fetch(`${channel.baseUrl}/chat/completions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${channel.apiKey}`,
+        },
+        body: JSON.stringify(attemptBody),
+        signal: ctrl.signal,
+      });
+      if (!res.ok) {
+        console.warn(`LLM empty-reply rescue ${a.label} not accepted: HTTP ${res.status}`);
+        continue;
+      }
+      const data = await res.json();
+      const content = extractContent(data);
+      if (content.trim()) {
+        const usablePatch = Object.keys(a.patch).length > 0 ? a.patch : null;
+        if (usablePatch) NO_THINK_CACHE.set(channel.model, usablePatch);
+        console.warn(`LLM empty-reply rescued by ${a.label} on [${channel.model}]`);
+        return content;
+      }
+    } catch (e) {
+      console.warn(`LLM empty-reply rescue ${a.label} failed:`, e instanceof Error ? e.message : String(e));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return null;
+}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -226,25 +314,39 @@ async function request(
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
       try {
+        const learned = NO_THINK_CACHE.get(channel.model);
+        const payload: Record<string, unknown> = {
+          model: channel.model,
+          messages: [{ role: "system", content: systemPrompt }, ...messages.slice(-20)],
+          temperature: 0.7,
+          max_tokens: maxTokens,
+          ...(learned ?? {}),
+        };
         const res = await fetch(`${channel.baseUrl}/chat/completions`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${channel.apiKey}`,
           },
-          body: JSON.stringify({
-            model: channel.model,
-            messages: [{ role: "system", content: systemPrompt }, ...messages.slice(-20)],
-            temperature: 0.7,
-            max_tokens: maxTokens,
-          }),
+          body: JSON.stringify(payload),
           signal: ctrl.signal,
         });
         clearTimeout(timer);
 
         if (res.ok) {
-          const data = await res.json();
-          return data.choices?.[0]?.message?.content || "（AI 返回为空，请重试）";
+          const data: unknown = await res.json();
+          const content = extractContent(data);
+          if (content.trim()) return content;
+
+          // 200 但正文为空：多半是思考型模型把 max_tokens 全花在 reasoning 上（finish_reason=length）
+          const choice = (data as { choices?: Array<{ finish_reason?: string; message?: { reasoning_content?: string } }> })
+            ?.choices?.[0];
+          console.warn(
+            `LLM empty content: ${channel.name} [${channel.model}] finish=${choice?.finish_reason ?? "?"} reasoning_len=${choice?.message?.reasoning_content?.length ?? 0}`
+          );
+          const rescued = await rescueEmptyReply(channel, payload, maxTokens);
+          if (rescued) return rescued;
+          return "（AI 返回为空，请重试）";
         }
 
         const text = await res.text();

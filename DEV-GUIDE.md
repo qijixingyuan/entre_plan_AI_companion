@@ -458,6 +458,7 @@ P0-1 券无产出 / P0-2 教师端空壳 / P0-3 无鉴权 / P1-4 AI 无写BP闭�
   - 全部失败：返回逐条原因 +「请老师到管理后台 /admin/models 更换通道」的可执行提示。
 - 新增通道保存时已自动向平台查询模型列表（等于做了一次连通性+密钥校验）；已保存通道仍可在列表里点「测试连接」（`POST /api/admin/channels/test`，发 `max_tokens:1` 的最小请求）复查。
 - 后台只允许填 OpenAI 兼容端点（百炼 / DeepSeek / 豆包方舟 / Kimi / 智谱等），不要假设某一家特有协议。
+- ⚠️ **思考型模型空回复（2026-12-31 实测）**：DeepSeek 官方 `deepseek-flash` 默认开思考（返回 `reasoning_content` 再返回 `content`），`max_tokens: 900` 被思考过程吃光时 **HTTP 仍 200**、`finish_reason=length`、`content` 为空 → 原代码直接 `|| "（AI 返回为空，请重试）"` 把空串当正文入库。`ai.ts` 已加兜底 `rescueEmptyReply()`：空回复时依次尝试 `thinking:{type:"disabled"}` → `reasoning_effort:"none"` → `enable_thinking:false` → `max_tokens` 放大到 4096；哪条救回就记进内存 `NO_THINK_CACHE`（按模型名），后续请求直接带该参数（实测 `thinking:{type:"disabled"}` 生效：1.8s、260 字、0 思考 token）。`chat/route.ts` 同时把 `⚠️ …` 与 `（AI 返回为空…` 这类系统兜底文案从历史上下文中过滤（`isSystemFallbackReply`），不再喂给模型。
 
 ### 3. 系统配置（`app_settings`）
 

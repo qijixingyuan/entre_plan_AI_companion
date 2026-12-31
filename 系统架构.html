@@ -149,7 +149,7 @@
       <span class="chip">Drizzle ORM 0.45 + better-sqlite3 13</span>
       <span class="chip">模型通道后台可配 · OpenAI 兼容多通道</span>
       <span class="chip">版本 v0.1.0</span>
-      <span class="chip">文档版本 2026-12-31（通道自动填）</span>
+      <span class="chip">文档版本 2026-12-31（思考模型兜底）</span>
       <span class="chip">数据来源：源码实扫</span>
     </div>
   </div>
@@ -672,7 +672,7 @@
           <thead><tr><th style="width:160px">模块</th><th>职责</th><th style="width:300px">关键导出 / 约束</th></tr></thead>
           <tbody>
             <tr><td><code>context.ts</code></td><td>学生全量上下文的唯一读取口，供 AI、跑机、BP、记录卡复用</td><td><code>loadContext()</code> / <code>DECISION_NODES</code>；<b>禁止裸查单表</b></td></tr>
-            <tr><td><code>ai.ts</code></td><td>守门人 system prompt、取证判定、节点放行、投资人视角评审</td><td><code>callLLM()</code> / <code>parseAITag()</code> / <code>generateInvestorReview()</code></td></tr>
+            <tr><td><code>ai.ts</code></td><td>守门人 system prompt、取证判定、节点放行、投资人视角评审；多通道顺序故障切换；<b>思考型模型空回复兜底</b>（2026-12-31：200 但 content 为空时自动关思考重试）</td><td><code>callLLM()</code> / <code>parseAITag()</code> / <code>generateInvestorReview()</code> / <code>rescueEmptyReply()</code></td></tr>
             <tr><td><code>bp-compose.ts</code></td><td>把学生真实记录组装成 8 章计划书，不新增任何事实</td><td><code>composeFacts()</code> / <code>composeBpMarkdown()</code></td></tr>
             <tr><td><code>archive-compose.ts</code></td><td>生成可迁移到豆包/DeepSeek 的提示词 + 完整交互文档</td><td><code>composeTransferPrompt()</code> / <code>composeTranscript()</code></td></tr>
             <tr><td><code>guards.ts</code></td><td>5 道反博弈闸门，应用层强制执行</td><td>退让上限 2、改写率阈值 0.3、抽检率 0.2、自提策略系数 1.2</td></tr>
@@ -834,7 +834,7 @@
 
     <div class="callout">
       <b>推进顺序与进度：</b>P0-3 鉴权 + P1-6 备份（保命与开门）→ P0-2 教师端接线（含 P1-5 口试）→ P1-4 AI 写 BP → P0-1 券产出。
-      <br/><b>已推进：</b>✅ P1-6 已修复（2026-11-02，限流退避 + 每日自动备份）· ✅ P0-3 已修复（2026-11-02，学号鉴权 + 每生独立文档）· 📋 需求基线已补（2026-11-04，用户故事 + 原型思路 + 交互流程）· ✅ 取证体验已修复（2026-11-04，取证清单 + 任务去重 + 取消引号硬闸门）· ✅ 依据与输入框已修复（2026-11-04，依据带判据原文 + 输入框多行自适应）· ✅ 三端分离 + 教师端口令鉴权 + 管理后台（模型多通道/闸门阈值/班级名单）已落地（2026-12-31）· ✅ 模型配置简化（2026-12-31 同日：选供应商 + 填密钥即自动识别模型）· ⏳ P0-2 教师端「抽样覆核 / 量规录入」接线进行中。
+      <br/><b>已推进：</b>✅ P1-6 已修复（2026-11-02，限流退避 + 每日自动备份）· ✅ P0-3 已修复（2026-11-02，学号鉴权 + 每生独立文档）· 📋 需求基线已补（2026-11-04，用户故事 + 原型思路 + 交互流程）· ✅ 取证体验已修复（2026-11-04，取证清单 + 任务去重 + 取消引号硬闸门）· ✅ 依据与输入框已修复（2026-11-04，依据带判据原文 + 输入框多行自适应）· ✅ 三端分离 + 教师端口令鉴权 + 管理后台（模型多通道/闸门阈值/班级名单）已落地（2026-12-31）· ✅ 模型配置简化（2026-12-31 同日：选供应商 + 填密钥即自动识别模型）· ✅ 思考型模型空回复兜底（关思考重试 + 历史过滤报错文案）· ⏳ P0-2 教师端「抽样覆核 / 量规录入」接线进行中。
       <br/><b>需求基线新增结论：</b>经用户故事梳理，发现<b>教师端鉴权缺失</b>（middleware matcher 仅 <code>/student/:path*</code> + <code>/api/:path*</code>，教师端页面根本不经过检查）已排在 P0-2 之首——<b>2026-12-31 已用教师端口令登录补齐</b>（管理后台免登直达）；学生端数据按学号隔离，教师端现需 <code>bp_teacher</code> 签名 Cookie 方可进入。
     </div>
   </section>
