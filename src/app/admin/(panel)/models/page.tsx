@@ -1,6 +1,12 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/ui";
+import {
+  PROVIDER_PRESETS,
+  CUSTOM_PROVIDER_KEY,
+  findPreset,
+  findPresetByBaseUrl,
+} from "@/lib/model-presets";
 
 interface ChannelRow {
   id: string;
@@ -24,6 +30,7 @@ interface ChannelsData {
 
 interface FormState {
   id: string | null;
+  provider: string;
   name: string;
   baseUrl: string;
   apiKey: string;
@@ -33,16 +40,30 @@ interface FormState {
   note: string;
 }
 
-const EMPTY_FORM: FormState = {
-  id: null,
-  name: "",
-  baseUrl: "",
-  apiKey: "",
-  model: "",
-  priority: "10",
-  enabled: true,
-  note: "",
-};
+/** 默认选第一个供应商（阿里云百炼），地址与模型名随供应商自动带出 */
+function makeEmptyForm(): FormState {
+  const p = PROVIDER_PRESETS[0];
+  return {
+    id: null,
+    provider: p.key,
+    name: p.label,
+    baseUrl: p.baseUrl,
+    apiKey: "",
+    model: p.defaultModel,
+    priority: "10",
+    enabled: true,
+    note: "",
+  };
+}
+
+/** 切换供应商：名称 / 接口地址 / 模型名三项自动换成该供应商预设；选「其他」保留手填 */
+function applyProvider(f: FormState, key: string): FormState {
+  const p = findPreset(key);
+  if (p) {
+    return { ...f, provider: key, name: p.label, baseUrl: p.baseUrl, model: p.defaultModel };
+  }
+  return { ...f, provider: CUSTOM_PROVIDER_KEY };
+}
 
 const inputCls =
   "w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100";
@@ -51,7 +72,8 @@ export default function AdminModelsPage() {
   const [data, setData] = useState<ChannelsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [form, setForm] = useState<FormState>(EMPTY_FORM);
+  const [form, setForm] = useState<FormState>(makeEmptyForm);
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formMsg, setFormMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [testingId, setTestingId] = useState<string | null>(null);
@@ -85,9 +107,14 @@ export default function AdminModelsPage() {
     setForm((f) => ({ ...f, [key]: value }));
   }
 
+  const currentPreset = findPreset(form.provider);
+  const isCustom = form.provider === CUSTOM_PROVIDER_KEY;
+
   function startEdit(c: ChannelRow) {
+    const p = findPresetByBaseUrl(c.baseUrl);
     setForm({
       id: c.id,
+      provider: p ? p.key : CUSTOM_PROVIDER_KEY,
       name: c.name,
       baseUrl: c.baseUrl,
       apiKey: "",
@@ -96,6 +123,7 @@ export default function AdminModelsPage() {
       enabled: c.enabled === 1,
       note: c.note || "",
     });
+    setShowAdvanced(true);
     setFormMsg(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -103,17 +131,20 @@ export default function AdminModelsPage() {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setFormMsg(null);
-    if (!form.name.trim() || !form.baseUrl.trim() || !form.model.trim()) {
-      setFormMsg({ kind: "err", text: "通道名称、接口地址、模型名称不能为空" });
+    if (!form.apiKey.trim() && !form.id) {
+      setFormMsg({ kind: "err", text: "请填写 API Key" });
       return;
     }
-    if (!form.id && !form.apiKey.trim()) {
-      setFormMsg({ kind: "err", text: "新增通道必须填写 API Key" });
-      return;
+    if (isCustom) {
+      if (!form.baseUrl.trim() || !form.model.trim()) {
+        setFormMsg({ kind: "err", text: "选择「其他」时，请在高级选项里填写接口地址和模型名称" });
+        return;
+      }
     }
     setSaving(true);
     try {
       const payload: Record<string, unknown> = {
+        provider: form.provider,
         name: form.name.trim(),
         baseUrl: form.baseUrl.trim(),
         model: form.model.trim(),
@@ -136,8 +167,16 @@ export default function AdminModelsPage() {
         setFormMsg({ kind: "err", text: json.error || "保存失败" });
         return;
       }
-      setForm(EMPTY_FORM);
-      setFormMsg({ kind: "ok", text: form.id ? "通道已更新" : "通道已新增" });
+      const d = (json.data || {}) as { model?: string; modelNote?: string };
+      const used = d.model ? `，使用模型「${d.model}」` : "";
+      const noteText = d.modelNote ? `（${d.modelNote}）` : "";
+      const wasEdit = Boolean(form.id);
+      setForm(makeEmptyForm());
+      setShowAdvanced(false);
+      setFormMsg({
+        kind: "ok",
+        text: `${wasEdit ? "通道已更新" : "通道已新增"}${used}${noteText}`,
+      });
       await load();
     } catch {
       setFormMsg({ kind: "err", text: "网络错误，保存失败" });
@@ -172,42 +211,6 @@ export default function AdminModelsPage() {
     }
   }
 
-  async function testForm() {
-    setFormMsg(null);
-    if (!form.baseUrl.trim() || !form.model.trim() || (!form.apiKey.trim() && !form.id)) {
-      setFormMsg({ kind: "err", text: "测试前请填好接口地址、模型名称；新增通道还需填 API Key" });
-      return;
-    }
-    setSaving(true);
-    try {
-      const body: Record<string, string> = {
-        baseUrl: form.baseUrl.trim(),
-        model: form.model.trim(),
-      };
-      if (form.apiKey.trim()) body.apiKey = form.apiKey.trim();
-      if (form.id) body.id = form.id;
-      const res = await fetch("/api/admin/channels/test", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const json = await res.json();
-      if (!res.ok || !json.ok) {
-        setFormMsg({ kind: "err", text: json.error || "测试失败" });
-      } else {
-        const d = json.data as { reachable: boolean; detail: string };
-        setFormMsg({
-          kind: d.reachable ? "ok" : "err",
-          text: `${d.reachable ? "✅ " : "❌ "}${d.detail}`,
-        });
-      }
-    } catch {
-      setFormMsg({ kind: "err", text: "网络错误，测试失败" });
-    } finally {
-      setSaving(false);
-    }
-  }
-
   async function toggleEnabled(c: ChannelRow) {
     const res = await fetch(`/api/admin/channels/${c.id}`, {
       method: "PATCH",
@@ -231,7 +234,10 @@ export default function AdminModelsPage() {
       setListMsg(json.error || "删除失败");
       return;
     }
-    if (form.id === c.id) setForm(EMPTY_FORM);
+    if (form.id === c.id) {
+      setForm(makeEmptyForm());
+      setShowAdvanced(false);
+    }
     setListMsg("");
     await load();
   }
@@ -241,7 +247,7 @@ export default function AdminModelsPage() {
       <div className="mx-auto max-w-4xl">
         <PageHeader
           title="模型配置"
-          subtitle="配置大模型通道。AI 学伴与模拟投资人调用时按优先级从小到大依次尝试；一条欠费、密钥失效或被限流，会自动切换到下一条。"
+          subtitle="选供应商、填密钥即可新增。系统自动填写接口地址并从平台可用列表里识别模型名；调用时按优先级从小到大依次尝试，一条欠费、密钥失效或被限流会自动切到下一条。"
         />
 
         {loading ? (
@@ -283,7 +289,8 @@ export default function AdminModelsPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      setForm(EMPTY_FORM);
+                      setForm(makeEmptyForm());
+                      setShowAdvanced(false);
                       setFormMsg(null);
                     }}
                     className="text-xs text-neutral-500 hover:text-neutral-800"
@@ -295,42 +302,27 @@ export default function AdminModelsPage() {
 
               <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-neutral-600" htmlFor="ch-name">
-                    通道名称
+                  <label className="mb-1 block text-xs font-medium text-neutral-600" htmlFor="ch-provider">
+                    模型供应商
                   </label>
-                  <input
-                    id="ch-name"
-                    value={form.name}
-                    onChange={(e) => set("name", e.target.value)}
-                    placeholder="如：百炼-主力 / DeepSeek官方"
+                  <select
+                    id="ch-provider"
+                    value={form.provider}
+                    onChange={(e) => setForm((f) => applyProvider(f, e.target.value))}
                     className={inputCls}
-                  />
+                  >
+                    {PROVIDER_PRESETS.map((p) => (
+                      <option key={p.key} value={p.key}>
+                        {p.label}
+                      </option>
+                    ))}
+                    <option value={CUSTOM_PROVIDER_KEY}>其他（手动填写地址和模型名）</option>
+                  </select>
+                  <div className="mt-1 text-xs text-neutral-500">
+                    {currentPreset ? currentPreset.keyHint : "自行填写 OpenAI 兼容接口地址与模型名称"}
+                  </div>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-neutral-600" htmlFor="ch-model">
-                    模型名称
-                  </label>
-                  <input
-                    id="ch-model"
-                    value={form.model}
-                    onChange={(e) => set("model", e.target.value)}
-                    placeholder="如：qwen-plus / deepseek-chat"
-                    className={inputCls}
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-medium text-neutral-600" htmlFor="ch-url">
-                    接口地址（OpenAI 兼容 baseUrl，不含 /chat/completions）
-                  </label>
-                  <input
-                    id="ch-url"
-                    value={form.baseUrl}
-                    onChange={(e) => set("baseUrl", e.target.value)}
-                    placeholder="如：https://dashscope.aliyuncs.com/compatible-mode/v1"
-                    className={inputCls}
-                  />
-                </div>
-                <div className="sm:col-span-2">
                   <label className="mb-1 block text-xs font-medium text-neutral-600" htmlFor="ch-key">
                     API Key {form.id ? "（留空表示不修改现有密钥）" : ""}
                   </label>
@@ -344,47 +336,104 @@ export default function AdminModelsPage() {
                     className={inputCls}
                   />
                   <div className="mt-1 text-xs text-neutral-500">
-                    密钥加密后保存在服务器数据库，页面上只显示尾号。
+                    密钥加密保存，页面只显示尾号；保存时会自动校验密钥并识别模型。
                   </div>
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-neutral-600" htmlFor="ch-prio">
-                    优先级（数字越小越先用）
-                  </label>
-                  <input
-                    id="ch-prio"
-                    type="number"
-                    min={0}
-                    max={999}
-                    value={form.priority}
-                    onChange={(e) => set("priority", e.target.value)}
-                    className={inputCls}
-                  />
-                </div>
-                <div className="flex items-end">
-                  <label className="flex items-center gap-2 text-sm text-neutral-700">
-                    <input
-                      type="checkbox"
-                      checked={form.enabled}
-                      onChange={(e) => set("enabled", e.target.checked)}
-                      className="h-4 w-4 accent-violet-600"
-                    />
-                    启用该通道
-                  </label>
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-medium text-neutral-600" htmlFor="ch-note">
-                    备注（可选）
-                  </label>
-                  <input
-                    id="ch-note"
-                    value={form.note}
-                    onChange={(e) => set("note", e.target.value)}
-                    placeholder="如：账号归属、余额提醒"
-                    className={inputCls}
-                  />
-                </div>
               </div>
+
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setShowAdvanced((v) => !v)}
+                  className="text-violet-700 hover:underline"
+                >
+                  {showAdvanced ? "收起高级选项" : "高级选项（改名称 / 地址 / 模型名 / 优先级）"}
+                </button>
+                {!showAdvanced && !isCustom ? (
+                  <span className="text-neutral-500">
+                    接口地址与模型名已按所选供应商自动填好
+                    {form.model ? `（预设模型：${form.model}）` : ""}
+                  </span>
+                ) : null}
+              </div>
+
+              {showAdvanced ? (
+                <div className="mt-3 grid grid-cols-1 gap-4 border-t border-neutral-100 pt-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-neutral-600" htmlFor="ch-name">
+                      通道名称
+                    </label>
+                    <input
+                      id="ch-name"
+                      value={form.name}
+                      onChange={(e) => set("name", e.target.value)}
+                      placeholder="自动使用供应商名称，可改"
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-neutral-600" htmlFor="ch-model">
+                      模型名称
+                    </label>
+                    <input
+                      id="ch-model"
+                      value={form.model}
+                      onChange={(e) => set("model", e.target.value)}
+                      placeholder="留空或填错都会按平台可用列表自动识别"
+                      className={inputCls}
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-xs font-medium text-neutral-600" htmlFor="ch-url">
+                      接口地址（OpenAI 兼容 baseUrl，不含 /chat/completions）
+                    </label>
+                    <input
+                      id="ch-url"
+                      value={form.baseUrl}
+                      onChange={(e) => set("baseUrl", e.target.value)}
+                      placeholder="选择供应商后自动填好"
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-neutral-600" htmlFor="ch-prio">
+                      优先级（数字越小越先用）
+                    </label>
+                    <input
+                      id="ch-prio"
+                      type="number"
+                      min={0}
+                      max={999}
+                      value={form.priority}
+                      onChange={(e) => set("priority", e.target.value)}
+                      className={inputCls}
+                    />
+                  </div>
+                  <div className="flex items-end">
+                    <label className="flex items-center gap-2 text-sm text-neutral-700">
+                      <input
+                        type="checkbox"
+                        checked={form.enabled}
+                        onChange={(e) => set("enabled", e.target.checked)}
+                        className="h-4 w-4 accent-violet-600"
+                      />
+                      启用该通道
+                    </label>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-xs font-medium text-neutral-600" htmlFor="ch-note">
+                      备注（可选）
+                    </label>
+                    <input
+                      id="ch-note"
+                      value={form.note}
+                      onChange={(e) => set("note", e.target.value)}
+                      placeholder="如：账号归属、余额提醒"
+                      className={inputCls}
+                    />
+                  </div>
+                </div>
+              ) : null}
 
               {formMsg ? (
                 <div
@@ -404,15 +453,7 @@ export default function AdminModelsPage() {
                   disabled={saving}
                   className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-60"
                 >
-                  {saving ? "请稍候…" : form.id ? "保存修改" : "新增通道"}
-                </button>
-                <button
-                  type="button"
-                  onClick={testForm}
-                  disabled={saving}
-                  className="rounded-lg border border-neutral-300 px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50 disabled:opacity-60"
-                >
-                  测试连接
+                  {saving ? "识别模型中…" : form.id ? "保存修改" : "新增通道"}
                 </button>
               </div>
             </form>
@@ -427,7 +468,7 @@ export default function AdminModelsPage() {
               </div>
               {data.channels.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-10 text-center text-sm text-neutral-500">
-                  还没有配置通道。点上方表单新增第一条。
+                  还没有配置通道。选好供应商、填入 API Key，点「新增通道」即可。
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -511,17 +552,9 @@ export default function AdminModelsPage() {
             </div>
 
             <div className="rounded-xl border border-neutral-200 bg-white p-4 text-xs leading-relaxed text-neutral-600">
-              <div className="font-medium text-neutral-800">常见平台的 Base URL（均兼容 OpenAI 格式）</div>
-              <ul className="mt-2 space-y-1">
-                <li>阿里云百炼：https://dashscope.aliyuncs.com/compatible-mode/v1</li>
-                <li>DeepSeek 官方：https://api.deepseek.com/v1</li>
-                <li>火山方舟（豆包）：https://ark.cn-beijing.volces.com/api/v3</li>
-                <li>月之暗面 Kimi：https://api.moonshot.cn/v1</li>
-                <li>智谱：https://open.bigmodel.cn/api/paas/v4</li>
-              </ul>
-              <div className="mt-2">
-                模型名称以各平台控制台为准；填完后可先点「测试连接」确认可用，再供学生使用。
-              </div>
+              新增通道只需两步：① 选供应商；② 填该供应商的 API Key，点「新增通道」。
+              接口地址与模型名自动填好（模型名以平台实时可用列表为准，填错会被自动纠正）；
+              只有供应商不在列表里时才需要展开「高级选项」手填地址和模型名。
             </div>
           </div>
         ) : null}

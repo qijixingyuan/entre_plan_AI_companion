@@ -444,13 +444,19 @@ P0-1 券无产出 / P0-2 教师端空壳 / P0-3 无鉴权 / P1-4 AI 无写BP闭�
 ### 2. 模型多通道（`model_channels`）
 
 - 管理后台「模型配置」可增删改通道：`name / baseUrl（OpenAI 兼容，不含 /chat/completions）/ apiKey / model / priority（越小越先用）/ enabled / note`。
+- **新增通道简化（2026-12-31 同日，用户要求「只选供应商 + 填密钥」）**：
+  - 界面只露两项：**模型供应商**下拉 + **API Key**；名称 / 接口地址 / 模型名 / 优先级 / 备注收进「高级选项」。选中供应商即自动带出名称、地址、预设模型（`src/lib/model-presets.ts` 的 `PROVIDER_PRESETS`：百炼 / DeepSeek 官方 / 火山方舟 / Kimi / 智谱，另加「其他（手动填写）」）。
+  - 保存时服务端（`POST /api/admin/channels` → `resolveChannelModel()`）拿 Key 去问平台 `GET {baseUrl}/models`：**填的模型名在列表里就沿用；不在列表里（如把 deepseek 写成模型名）自动换成列表里挑出的可用模型**，前端提示「已自动改为 xxx」；Key 401/403 直接拒绝保存并提示；平台不开 `/models` 时退回填写值/预设默认模型。
+  - 挑模型的规则见 `pickModel()`：先按供应商 `prefer` 正则，再按通用打分（快模型 flash/turbo 22 分 > plus/chat 20 > pro/max 8；预览版 -6、思考/推理模型 -15；同分取名字最短的）。`NON_CHAT_RE` 排除向量/语音/生图/审核/翻译/代码/文档研究等非通用对话模型。⚠️ 改此规则改的是「学生实际用哪个模型」，改完用真实 `/models` 列表回放验证（见下）。
+  - 表单里原来那个「测试连接」按钮已去掉（用户嫌麻烦）；**已保存通道的「测试连接」按钮保留**。`PATCH` 只在 provider / model / apiKey 变动时才查平台模型列表（启停、备注不发网络请求）。
+  - 实测参考（2026-12-31）：服务器 `.env.local` 里的百炼 MaaS 端点 `ws-*.maas.aliyuncs.com/compatible-mode/v1` 的 `GET /models` 返回 197 个模型（含 `qwen-plus` / `qwen3.8-flash` / `deepseek-v4.1-flash` / `glm-5.4` 等），自动识别可直接用；用这份真实列表回放过 `pickModel()`：无预设选中 `qwen-flash`，百炼预设选中 `qwen3.7-plus`，`[deepseek-flash, deepseek-v4-pro]` 选中 `deepseek-flash`。
 - **密钥只以 AES-256-GCM 密文入库**（`api_key_enc`），加密 key 由 `SESSION_SECRET`（或 `data/.session-secret`）派生；任何接口只回传 `apiKeyHint`（尾号）。⚠️ **`data/.session-secret` 必须随数据库一起保留**——它一变，已存的通道密钥全部解不开，需要在后台重新填写。
 - `src/lib/model-config.ts` 的 `resolveChannels()`：库里有启用通道 → 只用库里的（按 priority 升序）；**一条启用的都没有 → 回退 `.env.local` 的旧配置**（`DASHSCOPE_API_KEY` + `_BACKUP`）。即「后台配了通道，环境变量自动让位」。
 - `src/lib/ai.ts` 的 `request()`：逐通道尝试；错误归类 `classifyModelError()`：
   - `quota`（欠费/额度用尽，含 `Arrearage`）、`auth`（401/403/密钥无效）、`bad_request` → **不重试，立刻换下一条**；
   - `rate`（429）、`server`（5xx）、`network` → 同通道退避重试 1 次，仍失败再换；
   - 全部失败：返回逐条原因 +「请老师到管理后台 /admin/models 更换通道」的可执行提示。
-- 新增通道后先在后台点「测试连接」（`POST /api/admin/channels/test`，发 `max_tokens:1` 的最小请求），再供学生使用。
+- 新增通道保存时已自动向平台查询模型列表（等于做了一次连通性+密钥校验）；已保存通道仍可在列表里点「测试连接」（`POST /api/admin/channels/test`，发 `max_tokens:1` 的最小请求）复查。
 - 后台只允许填 OpenAI 兼容端点（百炼 / DeepSeek / 豆包方舟 / Kimi / 智谱等），不要假设某一家特有协议。
 
 ### 3. 系统配置（`app_settings`）

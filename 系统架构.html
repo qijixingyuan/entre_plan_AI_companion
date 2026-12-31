@@ -149,7 +149,7 @@
       <span class="chip">Drizzle ORM 0.45 + better-sqlite3 13</span>
       <span class="chip">模型通道后台可配 · OpenAI 兼容多通道</span>
       <span class="chip">版本 v0.1.0</span>
-      <span class="chip">文档版本 2026-12-31（后台免登）</span>
+      <span class="chip">文档版本 2026-12-31（通道自动填）</span>
       <span class="chip">数据来源：源码实扫</span>
     </div>
   </div>
@@ -161,7 +161,7 @@
     <div class="kpi"><div class="n">19</div><div class="l">前端页面 page.tsx</div><div class="s">学生 7 · 教师 5 · 管理 4 · 总页 1 · 登录 2</div></div>
     <div class="kpi"><div class="n">31</div><div class="l">API 路由 route.ts</div><div class="s">学生 15 · 教师 7 · 管理 7 · 鉴权 2</div></div>
     <div class="kpi"><div class="n">22</div><div class="l">数据表 sqliteTable</div><div class="s">7 个业务域（新增模型通道/配置）</div></div>
-    <div class="kpi"><div class="n">9</div><div class="l">领域模块 src/lib</div><div class="s">2470 行核心逻辑</div></div>
+    <div class="kpi"><div class="n">11</div><div class="l">领域模块 src/lib</div><div class="s">2720 行核心逻辑</div></div>
     <div class="kpi"><div class="n">5 + 4</div><div class="l">承重节点 + 跑机回合</div><div class="s">双门禁后方可生成 BP</div></div>
     <div class="kpi"><div class="n">10</div><div class="l">运维脚本 scripts/</div><div class="s">含部署 / 备份 / 对比度检测</div></div>
   </div>
@@ -324,8 +324,8 @@
       <rect x="40" y="386" width="1280" height="200" rx="12" fill="#f5f3ff" stroke="#ddd6fe"/>
       <text x="56" y="408" font-size="13" font-weight="700" fill="#4c1d95">L3 领域层</text>
       <text x="56" y="426" font-size="11" fill="#475569">src/lib</text>
-      <text x="56" y="442" font-size="11" fill="#475569">7 个模块</text>
-      <text x="56" y="458" font-size="11" fill="#475569">2050 行</text>
+      <text x="56" y="442" font-size="11" fill="#475569">11 个模块</text>
+      <text x="56" y="458" font-size="11" fill="#475569">2720 行</text>
 
       <g>
         <rect x="110" y="400" width="196" height="84" rx="9" fill="#ffffff" stroke="#c4b5fd"/>
@@ -612,7 +612,7 @@
             <tr><td><code>/teacher/events</code></td><td>事件库管理（60 条，长沙体育新城背景）</td><td>—</td></tr>
             <tr><td><code>/teacher/rubric</code></td><td>量规配置（<b>P0-2 未接线</b>）</td><td>—</td></tr>
             <tr><td><code>/teacher/archives</code></td><td>查看全班学生存档并下载（教师端页面均已移入 <code>(panel)</code> 组，带独立布局与口令鉴权）</td><td>/api/teacher/archives/*</td></tr>
-            <tr><td><code>/admin/models</code></td><td><b>模型配置</b>（2026-12-31）：多通道增删改、启停、调优先级、测试连接；密钥只显尾号</td><td>/api/admin/channels, /api/admin/channels/[id], /api/admin/channels/test</td></tr>
+            <tr><td><code>/admin/models</code></td><td><b>模型配置</b>（2026-12-31）：<b>只需选供应商 + 填 API Key</b>，接口地址与模型名自动填好（保存时向平台 <code>/models</code> 自动识别并纠正）；名称/地址/模型/优先级收进「高级选项」；多通道增删改、启停、测试连接；密钥只显尾号</td><td>/api/admin/channels, /api/admin/channels/[id], /api/admin/channels/test</td></tr>
             <tr><td><code>/admin/settings</code></td><td><b>闸门与阈值</b>：任务去重阈值、顺序/原话闸门开关、历史条数、教师补充指令、教师口令修改</td><td>GET/PUT /api/admin/settings, POST /api/admin/access-code</td></tr>
             <tr><td><code>/admin/students</code></td><td><b>班级与学生</b>：班级增删改、单个/批量导入学生、调整学生班级、查看已解锁节点数</td><td>GET/POST/PATCH /api/admin/students, POST/PATCH/DELETE /api/admin/classes</td></tr>
           </tbody>
@@ -653,7 +653,7 @@
             <tr><td><code>/api/teacher/archives/[id]/download</code></td><td><span class="tag get">GET</span></td><td>教师下载存档</td></tr>
             <tr><td><code>/api/teacher/login</code></td><td><span class="tag post">POST</span></td><td><b>教师口令登录</b>（2026-12-31）：校验口令 → 签发 <code>bp_teacher</code> 签名 Cookie；带失败节流</td></tr>
             <tr><td><code>/api/teacher/logout</code></td><td><span class="tag post">POST</span></td><td>退出教师端（清除 <code>bp_teacher</code>）</td></tr>
-            <tr><td><code>/api/admin/channels</code></td><td><span class="tag get">GET</span> <span class="tag post">POST</span></td><td>模型通道列表（密钥仅尾号）/ 新增通道（密钥加密入库）</td></tr>
+            <tr><td><code>/api/admin/channels</code></td><td><span class="tag get">GET</span> <span class="tag post">POST</span></td><td>模型通道列表（密钥仅尾号）/ 新增通道（密钥加密入库；未填模型名时自动向平台识别，模型名无效自动纠正）</td></tr>
             <tr><td><code>/api/admin/channels/[id]</code></td><td><span class="tag get">PATCH</span> <span class="tag del">DELETE</span></td><td>修改 / 删除通道（apiKey 留空 = 不改密钥）</td></tr>
             <tr><td><code>/api/admin/channels/test</code></td><td><span class="tag post">POST</span></td><td>测试通道连通性：发一次最小请求，返回可用/欠费/鉴权/限流原因</td></tr>
             <tr><td><code>/api/admin/settings</code></td><td><span class="tag get">GET</span> <span class="tag put">PUT</span></td><td>读取 / 保存闸门与阈值配置（<code>app_settings</code>）</td></tr>
@@ -666,7 +666,7 @@
     </details>
 
     <details>
-      <summary>L3 领域层 · 9 个模块的职责边界</summary>
+      <summary>L3 领域层 · 11 个模块的职责边界</summary>
       <div class="det-body">
         <table>
           <thead><tr><th style="width:160px">模块</th><th>职责</th><th style="width:300px">关键导出 / 约束</th></tr></thead>
@@ -680,6 +680,7 @@
             <tr><td><code>task-fingerprint.ts</code></td><td><b>任务指纹去重</b>：把 AI 派的取证任务拆成 人数/人群/地点/问题/交付物 五要素，加权比对，识别"又派了同一个任务"</td><td><code>buildFingerprint()</code> / <code>fingerprintSimilarity()</code> / <code>detectRepeatedTask()</code> / <code>buildAntiRepeatDirective()</code>；阈值默认 <code>0.68</code>，可由 <code>app_settings.task_repeat_threshold</code> 覆盖</td></tr>
             <tr><td><code>auth.ts</code></td><td><b>教师端口令鉴权</b>（2026-12-31）：教师 Cookie 签发验签、口令校验（哈希）、登录失败节流、教师 API 统一守卫；<b>管理后台同日改为免登直达</b>，不再有管理员 Cookie 与 <code>denyUnlessAdmin</code></td><td><code>verifyAccessCode()</code> / <code>setRoleCookie()</code> / <code>hasRole()</code> / <code>denyUnlessTeacher()</code>；<code>bp_teacher</code> 独立 Cookie</td></tr>
             <tr><td><code>model-config.ts</code></td><td><b>模型通道路由与密钥保护</b>（2026-12-31）：多通道读取（优先级升序）、AES-256-GCM 加解密、密钥掩码、错误归类、通道连通性测试</td><td><code>resolveChannels()</code> / <code>encryptSecret()</code> / <code>classifyModelError()</code> / <code>testChannel()</code>；库中无启用通道才回退环境变量</td></tr>
+            <tr><td><code>model-presets.ts</code></td><td><b>模型供应商预设与模型名自动识别</b>（2026-12-31）：选供应商自动带出接口地址/名称/预设模型；保存时问平台 <code>GET /models</code>，从真实可用列表挑一个快模型（填错模型名自动纠正，Key 无效直接拦下）</td><td><code>PROVIDER_PRESETS</code> / <code>discoverModels()</code> / <code>pickModel()</code> / <code>resolveChannelModel()</code>；纯函数模块，前后端共用</td></tr>
             <tr><td><code>settings.ts</code></td><td><b>系统配置读写</b>（2026-12-31）：阈值/闸门开关/历史条数/补充指令的默认值、校验与持久化</td><td><code>getSettings()</code> / <code>updateSettings()</code> / <code>validateSettings()</code>；存 <code>app_settings</code></td></tr>
           </tbody>
         </table>
@@ -833,7 +834,7 @@
 
     <div class="callout">
       <b>推进顺序与进度：</b>P0-3 鉴权 + P1-6 备份（保命与开门）→ P0-2 教师端接线（含 P1-5 口试）→ P1-4 AI 写 BP → P0-1 券产出。
-      <br/><b>已推进：</b>✅ P1-6 已修复（2026-11-02，限流退避 + 每日自动备份）· ✅ P0-3 已修复（2026-11-02，学号鉴权 + 每生独立文档）· 📋 需求基线已补（2026-11-04，用户故事 + 原型思路 + 交互流程）· ✅ 取证体验已修复（2026-11-04，取证清单 + 任务去重 + 取消引号硬闸门）· ✅ 依据与输入框已修复（2026-11-04，依据带判据原文 + 输入框多行自适应）· ✅ 三端分离 + 教师端口令鉴权 + 管理后台（模型多通道/闸门阈值/班级名单）已落地（2026-12-31）· ⏳ P0-2 教师端「抽样覆核 / 量规录入」接线进行中。
+      <br/><b>已推进：</b>✅ P1-6 已修复（2026-11-02，限流退避 + 每日自动备份）· ✅ P0-3 已修复（2026-11-02，学号鉴权 + 每生独立文档）· 📋 需求基线已补（2026-11-04，用户故事 + 原型思路 + 交互流程）· ✅ 取证体验已修复（2026-11-04，取证清单 + 任务去重 + 取消引号硬闸门）· ✅ 依据与输入框已修复（2026-11-04，依据带判据原文 + 输入框多行自适应）· ✅ 三端分离 + 教师端口令鉴权 + 管理后台（模型多通道/闸门阈值/班级名单）已落地（2026-12-31）· ✅ 模型配置简化（2026-12-31 同日：选供应商 + 填密钥即自动识别模型）· ⏳ P0-2 教师端「抽样覆核 / 量规录入」接线进行中。
       <br/><b>需求基线新增结论：</b>经用户故事梳理，发现<b>教师端鉴权缺失</b>（middleware matcher 仅 <code>/student/:path*</code> + <code>/api/:path*</code>，教师端页面根本不经过检查）已排在 P0-2 之首——<b>2026-12-31 已用教师端口令登录补齐</b>（管理后台免登直达）；学生端数据按学号隔离，教师端现需 <code>bp_teacher</code> 签名 Cookie 方可进入。
     </div>
   </section>

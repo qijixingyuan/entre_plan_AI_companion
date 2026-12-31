@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { encryptSecret, maskApiKey, normalizeBaseUrl } from "@/lib/model-config";
+import { decryptSecret, encryptSecret, maskApiKey, normalizeBaseUrl } from "@/lib/model-config";
+import { findPreset, resolveChannelModel } from "@/lib/model-presets";
 
 function bad(msg: string, status = 400) {
   return NextResponse.json({ ok: false, error: msg }, { status });
@@ -20,8 +21,10 @@ export async function PATCH(
     .where(eq(schema.modelChannels.id, id))
     .limit(1);
   if (!rows[0]) return bad("通道不存在", 404);
+  const row = rows[0];
 
   let body: {
+    provider?: string;
     name?: string;
     baseUrl?: string;
     apiKey?: string;
@@ -40,25 +43,25 @@ export async function PATCH(
     updatedAt: new Date().toISOString(),
   };
 
+  const providerKey = (body.provider || "").trim();
+  const preset = findPreset(providerKey);
+  // 选了供应商但没给地址 → 用预设地址（切换供应商时自动带出）
+  const incomingBaseUrl = normalizeBaseUrl(body.baseUrl || "") || preset?.baseUrl || "";
+
   if (body.name !== undefined) {
-    const name = body.name.trim();
+    const name = body.name.trim() || preset?.label || "";
     if (!name) return bad("通道名称不能为空");
     patch.name = name;
   }
-  if (body.baseUrl !== undefined) {
-    const baseUrl = normalizeBaseUrl(body.baseUrl);
-    if (!/^https?:\/\//i.test(baseUrl)) return bad("接口地址须以 http:// 或 https:// 开头");
-    patch.baseUrl = baseUrl;
+  if (body.baseUrl !== undefined || (providerKey && incomingBaseUrl && incomingBaseUrl !== row.baseUrl)) {
+    if (!/^https?:\/\//i.test(incomingBaseUrl)) return bad("接口地址须以 http:// 或 https:// 开头");
+    patch.baseUrl = incomingBaseUrl;
   }
+  let newApiKey = "";
   if (body.apiKey !== undefined && body.apiKey.trim()) {
-    const key = body.apiKey.trim();
-    patch.apiKeyEnc = encryptSecret(key);
-    patch.apiKeyHint = maskApiKey(key);
-  }
-  if (body.model !== undefined) {
-    const model = body.model.trim();
-    if (!model) return bad("模型名称不能为空");
-    patch.model = model;
+    newApiKey = body.apiKey.trim();
+    patch.apiKeyEnc = encryptSecret(newApiKey);
+    patch.apiKeyHint = maskApiKey(newApiKey);
   }
   if (body.priority !== undefined) {
     const priority = Number(body.priority);
@@ -70,12 +73,27 @@ export async function PATCH(
   if (body.enabled !== undefined) patch.enabled = body.enabled ? 1 : 0;
   if (body.note !== undefined) patch.note = body.note.trim() || null;
 
-  await db
-    .update(schema.modelChannels)
-    .set(patch)
-    .where(eq(schema.modelChannels.id, id));
+  // 只在「供应商 / 密钥 / 模型」有变动时才去问平台模型列表（启停、备注等不触发网络请求）
+  const modelTouched = body.provider !== undefined || body.model !== undefined || newApiKey !== "";
+  if (modelTouched) {
+    const apiKey = newApiKey || decryptSecret(row.apiKeyEnc);
+    const baseUrl = patch.baseUrl ?? normalizeBaseUrl(row.baseUrl);
+    const requestedModel = body.model !== undefined ? body.model.trim() : row.model;
+    const resolved = await resolveChannelModel({ baseUrl, apiKey, requestedModel, providerKey });
+    if (resolved.authFailed) return bad(resolved.note || "API Key 无效");
+    if (!resolved.model) {
+      return bad(`无法自动识别模型名称，请手动填写${resolved.note ? `（${resolved.note}）` : ""}`);
+    }
+    patch.model = resolved.model;
+    await db.update(schema.modelChannels).set(patch).where(eq(schema.modelChannels.id, id));
+    return NextResponse.json({
+      ok: true,
+      data: { model: resolved.model, modelNote: resolved.note },
+    });
+  }
 
-  return NextResponse.json({ ok: true });
+  await db.update(schema.modelChannels).set(patch).where(eq(schema.modelChannels.id, id));
+  return NextResponse.json({ ok: true, data: {} });
 }
 
 /** DELETE /api/admin/channels/:id —— 删除通道 */

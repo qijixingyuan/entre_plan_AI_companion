@@ -8,6 +8,7 @@ import {
   normalizeBaseUrl,
   resolveChannels,
 } from "@/lib/model-config";
+import { findPreset, resolveChannelModel } from "@/lib/model-presets";
 
 export const dynamic = "force-dynamic";
 
@@ -31,10 +32,15 @@ export async function GET() {
   });
 }
 
-/** POST /api/admin/channels —— 新增模型通道 */
+/**
+ * POST /api/admin/channels —— 新增模型通道
+ * 简化输入（2026-12-31）：只需 provider + apiKey，名称/地址/模型自动补齐：
+ *  - 地址、名称取供应商预设；模型优先从平台 GET /models 真实列表里挑（可用性自动校验）。
+ */
 export async function POST(req: NextRequest) {
 
   let body: {
+    provider?: string;
     name?: string;
     baseUrl?: string;
     apiKey?: string;
@@ -49,19 +55,31 @@ export async function POST(req: NextRequest) {
     return bad("请求格式错误");
   }
 
-  const name = (body.name || "").trim();
-  const baseUrl = normalizeBaseUrl(body.baseUrl || "");
+  const providerKey = (body.provider || "").trim();
+  const preset = findPreset(providerKey);
   const apiKey = (body.apiKey || "").trim();
-  const model = (body.model || "").trim();
-  const priority = Number(body.priority ?? 100);
+  const baseUrl = normalizeBaseUrl(body.baseUrl || "") || preset?.baseUrl || "";
+  const name = (body.name || "").trim() || preset?.label || "";
+  const priority = Number(body.priority ?? 10);
   const note = (body.note || "").trim() || null;
 
-  if (!name) return bad("请填写通道名称");
-  if (!/^https?:\/\//i.test(baseUrl)) return bad("接口地址须以 http:// 或 https:// 开头");
   if (!apiKey) return bad("请填写 API Key");
-  if (!model) return bad("请填写模型名称");
+  if (!name) return bad("请选择供应商或填写通道名称");
+  if (!/^https?:\/\//i.test(baseUrl)) return bad("请选择供应商或填写接口地址（须以 http:// 或 https:// 开头）");
   if (!Number.isInteger(priority) || priority < 0 || priority > 999) {
     return bad("优先级须为 0 ~ 999 的整数（数字越小越先用）");
+  }
+
+  // 自动识别模型：平台可用列表优先；Key 无效直接拒绝保存
+  const resolvedModel = await resolveChannelModel({
+    baseUrl,
+    apiKey,
+    requestedModel: body.model,
+    providerKey,
+  });
+  if (resolvedModel.authFailed) return bad(resolvedModel.note || "API Key 无效");
+  if (!resolvedModel.model) {
+    return bad(`无法自动识别模型名称，请展开「高级选项」手动填写${resolvedModel.note ? `（${resolvedModel.note}）` : ""}`);
   }
 
   const now = new Date().toISOString();
@@ -72,7 +90,7 @@ export async function POST(req: NextRequest) {
     baseUrl,
     apiKeyEnc: encryptSecret(apiKey),
     apiKeyHint: maskApiKey(apiKey),
-    model,
+    model: resolvedModel.model,
     priority,
     enabled: body.enabled === false ? 0 : 1,
     note,
@@ -80,5 +98,8 @@ export async function POST(req: NextRequest) {
     updatedAt: now,
   });
 
-  return NextResponse.json({ ok: true, data: { id } });
+  return NextResponse.json({
+    ok: true,
+    data: { id, model: resolvedModel.model, modelNote: resolvedModel.note },
+  });
 }
