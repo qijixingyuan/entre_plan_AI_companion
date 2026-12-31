@@ -479,3 +479,12 @@ P0-1 券无产出 / P0-2 教师端空壳 / P0-3 无鉴权 / P1-4 AI 无写BP闭�
 ### 6. 本地验证限制
 
 本机 `next dev` / `next build` 仍会被 WorkBuddy 安全删除钩子拦截（批量清理 `.next` 时触发 `SAFE_DELETE_BULK_CONFIRM_REQUIRED`），**本地只做 `npx tsc --noEmit` + `npx next lint`；运行验证一律在服务器部署后用线上地址做**。
+
+### 7. ⚠️ 移动/删除页面后的部署陷阱（2026-12-31 踩）
+
+`deploy.sh` 用 `tar xzf` **覆盖解包，不会删除服务器上已不存在的旧文件**。把教师页从 `src/app/teacher/xxx` 移进 `src/app/teacher/(panel)/xxx` 后首次部署，服务器同时存在旧路径和新路径 → `next build` 报错 `You cannot have two parallel pages that resolve to the same path`，且脚本已 `rm -rf .next` 导致线上短暂不可用。
+**规矩：凡移动或删除 `src/app` 下文件，部署前先在服务器删掉旧目录**：
+```bash
+ssh luoyu 'cd /www/wwwroot/bp-harness && rm -rf src/app/teacher/dashboard src/app/teacher/rubric src/app/teacher/review src/app/teacher/events src/app/teacher/archives'
+```
+再执行 `bash scripts/deploy.sh deploy`。若已构建失败，按同样方式删旧目录后手动 `npx next build && pm2 restart bp-harness`。
