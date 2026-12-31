@@ -103,9 +103,9 @@ export default async function Home() {
                   <span className="block text-sm font-medium text-neutral-800">
                     {e.name}
                   </span>
-                  <span className="block text-[11px] text-neutral-400">{e.hint}</span>
+                  <span className="block text-[11px] text-neutral-600">{e.hint}</span>
                 </span>
-                <span className="text-sm text-neutral-400">→</span>
+                <span className="text-sm text-neutral-600">→</span>
               </Link>
             ))}
           </div>
@@ -119,7 +119,7 @@ export default async function Home() {
                     <Link key={l.href} href={l.href} className={rowClass}>
                       <span className="w-5 text-center text-base">{l.icon}</span>
                       <span className="text-sm font-medium text-neutral-800">{l.name}</span>
-                      <span className="ml-auto text-sm text-neutral-400">→</span>
+                      <span className="ml-auto text-sm text-neutral-600">→</span>
                     </Link>
                   ))}
                 </div>
@@ -129,7 +129,7 @@ export default async function Home() {
         )}
 
         {identity ? (
-          <div className="mt-10 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-400">
+          <div className="mt-10 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-600">
             <span>切换登录：</span>
             <Link href="/login" className="hover:text-neutral-700 hover:underline">
               学生
