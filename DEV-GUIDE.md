@@ -482,7 +482,7 @@ P0-1 券无产出 / P0-2 教师端空壳 / P0-3 无鉴权 / P1-4 AI 无写BP闭�
 
 ### 5. 新表建表方式
 
-`model_channels`、`app_settings` 在 `src/db/index.ts` 模块加载时 `CREATE TABLE IF NOT EXISTS`（幂等，线上老库免迁移）；`scripts/init-db.mjs` 同步写入同样 DDL，保证新库一致。**以后新表照这个双写方式做，不许让线上库缺表。**
+`model_channels`、`app_settings`、`materials`（2027-01-01）在 `src/db/index.ts` 模块加载时 `CREATE TABLE IF NOT EXISTS`（幂等，线上老库免迁移）；`scripts/init-db.mjs` 同步写入同样 DDL，保证新库一致。**以后新表照这个双写方式做，不许让线上库缺表。**
 
 ### 6. 本地验证限制
 
@@ -504,18 +504,65 @@ ssh luoyu 'cd /www/wwwroot/bp-harness && rm -rf src/app/teacher/dashboard src/ap
 - **定调（用户 2026-12-31 纠正）**：要的是「简洁而方便跳转」，不是带描述/状态/路由的长目录（曾误做成 20 张卡片总览页，已撤回）。链接行只保留「图标 + 页面名称 + →」。
 - **身份过滤**（服务端组件，`force-dynamic`，读 `hasRole` 与学生会话）：
   - 未登录 → 只显示三个入口（学生端登录 / 教师端登录 / 管理后台直达）；
-  - 学生 → 只显示学生端 7 页；
+  - 学生 → 只显示学生端 9 页；
   - 教师 → 只显示教师端 5 页。
   - 管理后台免登（2026-12-31），**不再有「管理员」身份**；管理后台三个页面通过 `/admin` 或未登录总页面的「管理后台 → 直接进入」到达。
 - 入口：三端 `AppSidebar` 底部「总页面」链接（`overviewHref="/"`，学生端也传）。
-- 链接清单在 `src/app/page.tsx` 的 `STUDENT_LINKS / TEACHER_LINKS / LOGIN_ENTRIES`。**新增/删除页面时同步改这里、改该端 `layout.tsx` 菜单、改架构文档 L1 表与 KPI 页面数（现 19 页）。**
+- 链接清单在 `src/app/page.tsx` 的 `STUDENT_LINKS / TEACHER_LINKS / LOGIN_ENTRIES`。**新增/删除页面时同步改这里、改该端 `layout.tsx` 菜单、改架构文档 L1 表与 KPI 页面数（现 21 页）。**
 
 ### 2. 移动端适配（同一套页面响应式，不做独立 m 站）
 
 1. **断点**：以 `md`（768px）为界。≥ 768px 桌面布局不变；< 768px 手机布局。
-2. **导航**：`AppSidebar` 一个组件同时渲染桌面固定侧栏（`w-60`）与手机顶部条（`h-14`，☰ 按钮）+ 左侧抽屉（`z-50`，带 `bg-black/40` 遮罩；打开时锁 body 滚动；`usePathname` 变化自动关闭）。三端 `layout.tsx` 主区域统一 `className="min-w-0 flex-1 pt-14 md:ml-60 md:pt-0"`（`pt-14` 给手机顶部条让位，`min-w-0` 防长内容撑破）。
+2. **导航（2027-01-01 更新：学生端手机底部 Tab）**：`AppSidebar` 一个组件同时渲染桌面固定侧栏（`w-60`）与手机顶部条（`h-14`，☰ 按钮）+ 左侧抽屉（`z-50`，带 `bg-black/40` 遮罩；打开时锁 body 滚动；`usePathname` 变化自动关闭）。
+   - **学生端手机（< 768px）改用底部 4 Tab**：`src/components/StudentTabBar.tsx`（首页 `/student/home` · AI 学伴 `/student/chat` · 画布 `/student/bp` · 我的 `/student/me`，`/student/materials` 归入「我的」高亮）；`fixed inset-x-0 bottom-0 z-40` + `pb-[env(safe-area-inset-bottom)]`，`md:hidden`；学生端 layout 给 `AppSidebar` 传 `hideMobileHeader`（手机不再渲染顶部 ☰ 条，否则上下双栏夹内容），主导航在手机上只靠底部 Tab + 「我的」页入口列表。
+   - 主区域类名：学生端 `.student-main`（`min-w-0 flex-1 md:ml-60`，`globals.css` 在 `<768px` 加 `padding-bottom: calc(3.5rem + env(safe-area-inset-bottom))` 给 Tab 让位；`:has(.student-fullscreen)` 时归零）；全屏页（chat / bp）加 `.student-fullscreen`，高度 `h-[calc(100dvh-3.5rem-env(safe-area-inset-bottom))] md:h-screen`。
+   - 教师端、管理后台不变：`className="min-w-0 flex-1 pt-14 md:ml-60 md:pt-0"`（`pt-14` 给手机顶部条让位，`min-w-0` 防长内容撑破）。
+   - **新页面决定挂哪**：学生端新页默认出现在「我的」页入口列表（`src/app/student/me/page.tsx`）+ `STUDENT_LINKS`（总页面）+ `student/layout.tsx` 菜单；不进底部 Tab（Tab 固定 4 个，不增删）。
 3. **容器内边距**：页面外层统一 `px-4 py-6 sm:px-8 sm:py-8`（或 `py-10`）；禁止只写 `px-8`。
-4. **高度自适应**：满屏页面用 `h-[calc(100dvh-3.5rem)] md:h-screen`（手机扣掉顶部条 56px；`dvh` 应对手机浏览器地址栏伸缩），禁止只写 `h-screen`。
+4. **高度自适应**：满屏页面用 `h-[calc(100dvh-3.5rem)] md:h-screen`（手机扣掉顶部条 56px；学生端为 `3.5rem + env(safe-area-inset-bottom)`，见上 `.student-fullscreen`；`dvh` 应对手机浏览器地址栏伸缩），禁止只写 `h-screen`。
 5. **栅格**：`grid` 类必须带手机档——`grid-cols-1 sm:grid-cols-2 lg:grid-cols-3`、统计卡 `grid-cols-2 sm:grid-cols-6`；宽表格外层 `overflow-x-auto` 并给 `<table>` 设 `min-w-[...]`。
 6. **交互**：移动端按钮点击区不小于约 40px；`input/textarea/select` 字号 ≥ 16px 防 iOS 聚焦放大——已在 `src/app/globals.css` 用 `@media (max-width: 767px)` 全局规则统一（不包裹 `@layer`，优先于 `text-sm`；桌面保持原字号）。新增输入框无需再单独处理。
 7. **验收**：部署后在线上用 Playwright 以 `375×812` 视口逐页检查 `document.documentElement.scrollWidth <= window.innerWidth`（无横向滚动）并截图；桌面 `1360×900` 复核不回退。学生端优先保手机；教师端/后台以电脑为主，手机能看、表格可滑即可。
+8. **手机上的交互形态**：多选项用**底部弹层**（`fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center`，面板 `rounded-t-2xl sm:rounded-2xl max-h-[75dvh] overflow-y-auto`），不用下拉框；按钮行长文案不超过 6 个字（超了 375px 下会折行）。
+
+## 十五、学生素材库（2027-01-01 立，不可违背）
+
+> 用户需求原话：「需要能够读取微信聊天记录或者收藏，或者手机本地的笔记、录音」。**浏览器读不到微信/手机本地**，只能「学生自己给、系统读」——导入入口 = 粘贴文字 / 拍照 / 相册 / 文档 / 音频。
+
+### 1. 数据与接口
+
+- 表 `materials`（`src/db/schema.ts` + `src/db/index.ts` 幂等建表）：`id`（`mat-<uuid10>`）/ `user_id` / `title` / `content` / `source_type`（`paste|file|image|audio`）/ `source_meta` / `char_count` / 时间戳；索引 `idx_materials_user`。**所有读写按 `user_id` 过滤，禁止跨学生读素材。**
+- API：`GET/POST /api/materials`（GET 只回 80 字预览，列表别带全文；POST 接受 JSON `{title?,content}` 或 `multipart/form-data` 的 `file`）、`GET/PATCH/DELETE /api/materials/[id]`；路由 `runtime = "nodejs"`（文件解析和 ASR 都要 Buffer/Node API）。
+- 领域逻辑全在 `src/lib/materials.ts`（增删改查 + `extractFromUpload` + `getMaterialsForChat` / `formatMaterialsForModel`）；模型调用在 `src/lib/materials-ai.ts`（`imageToText` / `transcribeAudio`）。路由只做编排。
+
+### 2. 解析路径（`extractFromUpload`）
+
+| 类型 | 处理 | 依赖 / 约束 |
+| --- | --- | --- |
+| `txt/md/csv/json/log` | 文本解码，UTF-8 失败按 GB18030 回退（中文 Windows 记事本/微信导出常见） | 纯 Node `TextDecoder` |
+| `docx` | `mammoth.extractRawText` | `mammoth`，已列入 `next.config.ts` 的 `serverExternalPackages` |
+| `pdf` | `pdf-parse` v2：`new PDFParse({ data }).getText()`，清掉 `-- 1 of 1 --` 页脚 | `pdf-parse`，同样列 `serverExternalPackages`；`pdf-parse` v2 要求 Node ≥ 20.16（线上 v20.18.0 满足）；扫描件 PDF 无文字层→提示改用截图 OCR |
+| 图片（jpg/png/webp） | 转 data URL → 多模态 `image_url` 消息让当前模型通道转文字 | 遍历 `resolveChannels()`，硅基流动 DeepSeek 带 `enable_thinking:false` |
+| 音频（mp3/m4a/wav/webm/ogg 等） | `POST {baseUrl}/audio/transcriptions`（FormData：`file` + `model`） | **必须有一条硅基流动通道**；模型取 `SILICONFLOW_ASR_MODEL`，默认 `FunAudioLLM/SenseVoiceSmall` |
+| `.doc` / `.heic` | 直接拒绝并给可操作提示（转存 docx/jpg 再传） | — |
+
+- 上限（改数字只改 `materials.ts` 顶部常量）：粘贴 30000 字；上传文件 15MB；音频 20MB；发进对话单条取前 6000 字、最多 5 条。
+- 解析失败必须返回**人话原因**（如「PDF 里没有可提取的文字，可能是扫描件，请截图上传」），不要吞错。
+
+### 3. 进 AI 的规矩（`formatMaterialsForModel`）
+
+素材块固定带一句声明：**「学生提供的素材（可能有错别字或转写误差；引用时必须注明是学生自己提供的材料，不能当成你验证过的第三方证据）」**。素材是原料不是证据——守门人判据、取证闸门、节点放行规则一律不改；`chat/route.ts` 里入库、`evidence`、原话闸门、`userMessage` 必须用**同一个** `studentMessage`（含素材块），否则 AI 看到的和学生留痕对不上。
+
+### 4. 前端（`/student/materials`）
+
+- 一个页面五个入口：粘贴文字 / 拍照（`capture="environment"`）/ 相册 / 文档（`accept` 限 docx·pdf·txt 等）/ 音频；列表可编辑标题正文（先 `GET /api/materials/[id]` 拉全文再内联改，`PATCH` 保存）、可删除（`confirm`）。
+- **HTTP 下不能直接录音**：线上是 `http://`，`navigator.mediaDevices` 不可用；页面先判 `window.isSecureContext` 才显示「🎙 直接录音」（`MediaRecorder` → webm → 上传），否则只提示「用手机录音机录完，点音频上传」。等哪天上了 HTTPS 再放开。
+- 聊天页（`/student/chat`）：「📎 素材 N」→ 底部弹层多选（已选 chips 可 × 移除）→ 发送时带 `materialIds`，成功后清空选择。
+
+### 5. 依赖与部署教训（2026-12-31 / 2027-01-01 踩过，血泪）
+
+- **`better-sqlite3` 必须保持 12.x（当前精确 `12.11.1`）**：13.x 要求 Node ≥ 22，且其 prebuild 需要 GLIBC 2.33；服务器是 Node v20.18.0 + GLIBC 2.32，升级即 `ERR_DLOPEN_FAILED`。`package.json` 已写精确版本，**不要改回 `^`**；本地改了依赖要连 `package-lock.json` 一起传服务器。
+- **不要在服务器上执行 `npm install --omit=dev`**：会把 devDependencies 删掉 → `npx next build` 报 `MODULE_NOT_FOUND`，且 `@tailwindcss/oxide` 的 linux-x64-gnu 原生包会缺（Tailwind 4 构建直接挂）。服务器要装依赖就完整 `npm install`。
+- 新增服务端解析类依赖（mammoth / pdf-parse 这类读了 fs 或带 wasm 的）必须进 `next.config.ts` 的 `serverExternalPackages`，否则独立 chunk 打包后运行时报找不到模块。
+- 线上新增原生/解析依赖的流程：本地装 → commit（含 lock）→ scp `package.json` + `package-lock.json` → 服务器 `npm install` → `npx next build` → `pm2 restart`。别在服务器手动 `npm i` 单个包不管 lock。
+- 验证音频链路时可用硅基流动 TTS 生成一段 wav（`/v1/audio/speech`，如 `CosyVoice2-0.5B`）再喂给上传接口——比真录省事。
