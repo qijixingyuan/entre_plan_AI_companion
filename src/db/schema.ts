@@ -252,3 +252,18 @@ export const appSettings = sqliteTable("app_settings", {
   value: text("value").notNull(),
   updatedAt: text("updated_at").notNull().$defaultFn(() => new Date().toISOString()),
 });
+
+// ---------- 13. 学生素材库（2027-01-01） ----------
+// 学生从微信聊天记录/收藏、手机笔记、截图、录音导入的原始素材，
+// 存文字（图片/音频在导入时已转成文字）。发消息时可勾选附带，服务端拼进模型输入。
+export const materials = sqliteTable("materials", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  sourceType: text("source_type").notNull().default("paste"), // paste | file | image | audio
+  sourceMeta: text("source_meta"), // 原文件名 / 图片类型等
+  charCount: integer("char_count").notNull().default(0),
+  createdAt: text("created_at").notNull().$defaultFn(() => new Date().toISOString()),
+  updatedAt: text("updated_at").notNull().$defaultFn(() => new Date().toISOString()),
+});

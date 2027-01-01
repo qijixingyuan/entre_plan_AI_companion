@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   experimental: {
     cpus: 1,
   },
+  // 素材库文件解析（2027-01-01）：docx / pdf 解析库按原生依赖处理，不参与 Next 打包
+  serverExternalPackages: ["mammoth", "pdf-parse"],
 };
 
 export default nextConfig;

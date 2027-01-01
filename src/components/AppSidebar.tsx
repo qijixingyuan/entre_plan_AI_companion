@@ -56,6 +56,7 @@ export default function AppSidebar({
   loginHref,
   extraFooterLink,
   overviewHref,
+  hideMobileHeader,
 }: {
   brand: string;
   brandSub: string;
@@ -68,6 +69,8 @@ export default function AppSidebar({
   loginHref?: string;
   extraFooterLink?: { href: string; label: string };
   overviewHref?: string;
+  /** 学生端手机改用底部 Tab 栏（2027-01-01）：隐藏手机顶部条，桌面侧栏不受影响 */
+  hideMobileHeader?: boolean;
 }) {
   const pathname = usePathname();
   const [busy, setBusy] = useState(false);
@@ -175,23 +178,25 @@ export default function AppSidebar({
 
   return (
     <>
-      {/* 手机顶部条：只在小屏出现 */}
-      <header className="fixed inset-x-0 top-0 z-30 flex h-14 items-center gap-3 border-b border-neutral-200 bg-white px-4 md:hidden">
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="打开菜单"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-neutral-200 text-lg text-neutral-700"
-        >
-          ☰
-        </button>
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-semibold text-neutral-900">{brand}</div>
-        </div>
-        <div className="max-w-[40%] truncate text-right text-xs text-neutral-500">
-          {footerName}
-        </div>
-      </header>
+      {/* 手机顶部条：只在小屏出现（学生端改用底部 Tab 栏时隐藏） */}
+      {hideMobileHeader ? null : (
+        <header className="fixed inset-x-0 top-0 z-30 flex h-14 items-center gap-3 border-b border-neutral-200 bg-white px-4 md:hidden">
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label="打开菜单"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-neutral-200 text-lg text-neutral-700"
+          >
+            ☰
+          </button>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-sm font-semibold text-neutral-900">{brand}</div>
+          </div>
+          <div className="max-w-[40%] truncate text-right text-xs text-neutral-500">
+            {footerName}
+          </div>
+        </header>
+      )}
 
       {/* 手机抽屉遮罩 */}
       {open ? (

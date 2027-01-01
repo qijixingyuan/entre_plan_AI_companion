@@ -33,4 +33,13 @@ body {
   select {
     font-size: 16px;
   }
+
+  /* 学生端手机布局（2027-01-01）：底部 Tab 栏高 3.5rem，主区域底部留出等量空间；
+     满屏页（chat，自带 .student-fullscreen）自己扣减高度，不再加内边距。 */
+  .student-main {
+    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
+  }
+  .student-main:has(.student-fullscreen) {
+    padding-bottom: 0;
+  }
 }

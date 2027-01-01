@@ -16,10 +16,12 @@ const STUDENT_LINKS: PageLink[] = [
   { href: "/student/home", icon: "📊", name: "学习主页" },
   { href: "/student/chat", icon: "🤝", name: "AI 学伴" },
   { href: "/student/bp", icon: "📝", name: "BP 文档" },
+  { href: "/student/materials", icon: "📚", name: "我的素材" },
   { href: "/student/records", icon: "🗂", name: "记录卡" },
   { href: "/student/coupons", icon: "🎟", name: "券商店" },
   { href: "/student/sim", icon: "🚀", name: "BP 跑机" },
   { href: "/student/archives", icon: "📦", name: "交互存档" },
+  { href: "/student/me", icon: "👤", name: "我的" },
 ];
 
 const TEACHER_LINKS: PageLink[] = [

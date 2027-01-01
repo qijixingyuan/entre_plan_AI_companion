@@ -7,6 +7,7 @@ import { loadContext, DECISION_NODES, type DecisionNodeKey } from "@/lib/context
 import { checkSequenceGate, checkCustomerEvidenceGate } from "@/lib/guards";
 import { detectRepeatedTask, buildAntiRepeatDirective } from "@/lib/task-fingerprint";
 import { getSettings } from "@/lib/settings";
+import { getMaterialsForChat, formatMaterialsForModel } from "@/lib/materials";
 
 /** 系统兜底文案（不是 AI 的真实回复）：不进历史上下文，避免把报错喂给模型 */
 function isSystemFallbackReply(content: string): boolean {
@@ -62,7 +63,7 @@ export async function GET() {
 /** POST /api/chat — 学生发言 → AI 判定 → 成立则放行节点 */
 export async function POST(req: NextRequest) {
   const body = await req.json();
-  const { content } = body;
+  const { content, materialIds } = body as { content?: string; materialIds?: unknown };
 
   if (!content?.trim()) {
     return NextResponse.json({ ok: false, error: "消息内容必填" }, { status: 400 });
@@ -74,11 +75,20 @@ export async function POST(req: NextRequest) {
 
   // 历史上下文（默认只取最近 20 条，可在后台调）+ 推算当前待推进节点
   const ctx = await loadContext();
+
+  // 素材库引用（2027-01-01）：勾选的素材全文拼进本轮学生消息（存库同样保留，后续轮次也看得到）
+  const idList = Array.isArray(materialIds)
+    ? (materialIds as unknown[]).filter((x): x is string => typeof x === "string")
+    : [];
+  const pickedMaterials = await getMaterialsForChat(ctx.userId, idList);
+  const materialBlock = formatMaterialsForModel(pickedMaterials);
+  const studentMessage = materialBlock ? `${studentText}\n\n${materialBlock}` : studentText;
+
   const history: ChatMessage[] = ctx.aiMessages
     .filter((m) => !(m.role === "assistant" && isSystemFallbackReply(m.content)))
     .slice(-settings.history_message_limit)
     .map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
-  history.push({ role: "user", content: studentText });
+  history.push({ role: "user", content: studentMessage });
 
   // 当前要评估的节点 = 第一个尚未放行的承重节点（学生按顺序走，就是这个）
   const currentNode = DECISION_NODES.find(
@@ -164,7 +174,7 @@ export async function POST(req: NextRequest) {
         .map((m) => m.content)
         .join("\n") +
       "\n" +
-      studentText;
+      studentMessage;
     const q = checkCustomerEvidenceGate(customerText, settings.quote_gate_threshold);
     if (!q.passed) {
       effectiveUnlock = null;
@@ -186,7 +196,7 @@ export async function POST(req: NextRequest) {
       docId: ctx.docId,
       turnId,
       role: "user",
-      content: studentText,
+      content: studentMessage,
       mode: "gatekeeper",
       createdAt: now,
     },
@@ -220,7 +230,7 @@ export async function POST(req: NextRequest) {
         .update(schema.loadBearingDecisions)
         .set({
           commitment: commit,
-          evidence: studentText.slice(0, 500),
+          evidence: studentMessage.slice(0, 500),
           confidence: 3,
           decidedAt: now,
         })
@@ -231,7 +241,7 @@ export async function POST(req: NextRequest) {
         docId: ctx.docId,
         node: effectiveUnlock,
         commitment: commit,
-        evidence: studentText.slice(0, 500),
+        evidence: studentMessage.slice(0, 500),
         confidence: 3,
         decidedAt: now,
       });
@@ -243,7 +253,7 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({
     ok: true,
     data: {
-      userMessage: { id: `msg-u-${turnId}`, role: "user", content: studentText, createdAt: now },
+      userMessage: { id: `msg-u-${turnId}`, role: "user", content: studentMessage, createdAt: now },
       assistantMessage: {
         id: `msg-a-${turnId}`,
         role: "assistant",

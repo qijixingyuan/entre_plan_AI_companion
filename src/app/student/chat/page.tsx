@@ -41,6 +41,14 @@ interface NodeState {
   commitment: string | null;
 }
 
+/** 我的素材（列表摘要，发消息时勾选附带） */
+interface MaterialLite {
+  id: string;
+  title: string;
+  preview: string;
+  charCount: number;
+}
+
 /** 取证清单项（来自 /api/evidence-checklist，与 AI 守门人读同一份判据表） */
 interface ChecklistItemState {
   no: string;
@@ -158,6 +166,9 @@ export default function ChatPage() {
   const [msg, setMsg] = useState("");
   const [flash, setFlash] = useState<string | null>(null);
   const [archiving, setArchiving] = useState(false);
+  const [materials, setMaterials] = useState<MaterialLite[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const mirrorRef = useRef<HTMLDivElement>(null);
@@ -202,10 +213,43 @@ export default function ChatPage() {
     }
   }, []);
 
+  /** 我的素材列表（选择器用），失败不阻塞对话 */
+  const loadMaterials = useCallback(async () => {
+    try {
+      const res = await fetch("/api/materials");
+      const json = await res.json();
+      if (json.ok) {
+        setMaterials(
+          (json.data.materials as MaterialLite[]).map((m) => ({
+            id: m.id,
+            title: m.title,
+            preview: m.preview,
+            charCount: m.charCount,
+          }))
+        );
+      }
+    } catch {
+      /* 素材列表拉不到不影响对话 */
+    }
+  }, []);
+
   useEffect(() => {
     load();
     loadChecklist();
-  }, [load, loadChecklist]);
+    loadMaterials();
+  }, [load, loadChecklist, loadMaterials]);
+
+  function toggleMaterial(id: string) {
+    setSelectedIds((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      if (prev.length >= 5) {
+        setMsg("最多同时附带 5 条素材");
+        setTimeout(() => setMsg(""), 2500);
+        return prev;
+      }
+      return [...prev, id];
+    });
+  }
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -214,6 +258,7 @@ export default function ChatPage() {
   async function send(text?: string) {
     const text2 = (text ?? input).trim();
     if (!text2 || sending) return;
+    const idsToSend = selectedIds;
     setInput("");
     setSending(true);
     setMsg("");
@@ -234,7 +279,7 @@ export default function ChatPage() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: text2 }),
+        body: JSON.stringify({ content: text2, materialIds: idsToSend }),
       });
       const json = await res.json();
       if (!json.ok) {
@@ -243,6 +288,7 @@ export default function ChatPage() {
         return;
       }
       const d = json.data;
+      setSelectedIds([]);
       setMessages((prev) => [...prev, d.assistantMessage]);
       if (d.nodes) setNodes(d.nodes);
       loadChecklist();
@@ -324,7 +370,7 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="flex h-[calc(100dvh-3.5rem)] flex-col md:h-screen">
+    <div className="student-fullscreen flex h-[calc(100dvh-3.5rem-env(safe-area-inset-bottom))] flex-col md:h-screen">
       {/* 顶部：一行承重节点进度 */}
       <div className="border-b border-neutral-200 bg-white px-4 pb-3 pt-4 sm:px-8 sm:pt-6">
         <PageHeader
@@ -498,6 +544,13 @@ export default function ChatPage() {
                 </button>
               ))}
             </div>
+            <div className="mt-4 rounded-xl border border-blue-200 bg-white/70 px-3.5 py-2.5 text-xs leading-relaxed text-neutral-700">
+              有微信聊天记录 / 手机笔记 / 截图 / 录音？
+              <Link href="/student/materials" className="ml-1 font-medium text-blue-700 underline">
+                先导入「我的素材」→
+              </Link>
+              <span className="block text-neutral-600">然后在输入框旁点「📎 素材」，勾选后随消息一起发给 AI 学伴。</span>
+            </div>
           </div>
         ) : (
           <div className="mx-auto max-w-2xl space-y-4">
@@ -582,7 +635,31 @@ export default function ChatPage() {
             {msg}
           </div>
         )}
-        <div className="mx-auto flex max-w-2xl items-end gap-2">
+        {selectedIds.length > 0 && (
+          <div className="mx-auto mb-2 flex max-w-2xl flex-wrap items-center gap-1.5">
+            <span className="text-[11px] text-neutral-600">已附带素材：</span>
+            {selectedIds.map((id) => {
+              const mat = materials.find((m) => m.id === id);
+              return (
+                <span
+                  key={id}
+                  className="inline-flex max-w-[70%] items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] text-blue-800"
+                >
+                  <span className="truncate">📚 {mat?.title ?? "素材"}</span>
+                  <button
+                    type="button"
+                    onClick={() => toggleMaterial(id)}
+                    aria-label="移除素材"
+                    className="ml-0.5 text-blue-600"
+                  >
+                    ✕
+                  </button>
+                </span>
+              );
+            })}
+          </div>
+        )}
+        <div className="mx-auto flex max-w-2xl flex-col gap-2 sm:flex-row sm:items-end">
           {/* 隐藏镜像：与 textarea 同宽同字体，用来测出内容的真实高度。
               注意不能加 h-0 —— 那会把测量高度钉死为 0 */}
           <div
@@ -604,29 +681,111 @@ export default function ChatPage() {
               }
             }}
             placeholder="汇报你查到的东西（越具体越好：谁说的、在哪看到的、原话是什么）"
-            className="max-h-48 min-h-[84px] flex-1 resize-none overflow-y-auto rounded-xl border border-neutral-200 px-4 py-3 text-sm leading-relaxed focus:border-blue-400 focus:outline-none"
+            className="max-h-48 min-h-[84px] w-full min-w-0 resize-none overflow-y-auto rounded-xl border border-neutral-200 px-4 py-3 text-sm leading-relaxed focus:border-blue-400 focus:outline-none sm:flex-1"
             disabled={sending}
             style={{ height: MIN_INPUT_H }}
           />
-          <button
-            onClick={() => send()}
-            disabled={sending || !input.trim()}
-            className="h-[44px] shrink-0 rounded-xl bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-40 sm:px-6"
-          >
-            {sending ? "…" : "发送"}
-          </button>
-          <button
-            onClick={clearChat}
-            className="h-[44px] shrink-0 rounded-xl border border-neutral-200 px-3 text-xs text-neutral-500 hover:bg-neutral-50"
-            title="清空对话"
-          >
-            清空
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPickerOpen(true)}
+              disabled={sending}
+              className="h-[44px] shrink-0 rounded-xl border border-neutral-300 px-3 text-sm text-neutral-700 hover:border-blue-400 hover:text-blue-700 disabled:opacity-40"
+            >
+              📎 素材{selectedIds.length > 0 ? ` ${selectedIds.length}` : ""}
+            </button>
+            <button
+              onClick={clearChat}
+              className="h-[44px] shrink-0 rounded-xl border border-neutral-200 px-3 text-xs text-neutral-600 hover:bg-neutral-50"
+              title="清空对话"
+            >
+              清空
+            </button>
+            <button
+              onClick={() => send()}
+              disabled={sending || !input.trim()}
+              className="h-[44px] flex-1 shrink-0 rounded-xl bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-40 sm:flex-none sm:px-6"
+            >
+              {sending ? "…" : "发送"}
+            </button>
+          </div>
         </div>
-        <p className="mx-auto mt-1.5 max-w-2xl text-right text-[11px] text-neutral-400">
+        <p className="mx-auto mt-1.5 hidden max-w-2xl text-right text-[11px] text-neutral-500 sm:block">
           Enter 发送 · Shift+Enter 换行
         </p>
       </div>
+
+      {/* 素材选择弹层（手机从底部弹出，桌面居中） */}
+      {pickerOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center"
+          onClick={() => setPickerOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-label="选择素材"
+            className="max-h-[75dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:rounded-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <div className="text-sm font-semibold text-neutral-900">选择要附带给 AI 的素材</div>
+              <button
+                type="button"
+                onClick={() => setPickerOpen(false)}
+                className="rounded-lg border border-neutral-200 px-2.5 py-1.5 text-xs text-neutral-700"
+              >
+                完成
+              </button>
+            </div>
+            {materials.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-neutral-300 px-4 py-6 text-center text-sm text-neutral-600">
+                还没有素材。
+                <Link href="/student/materials" className="ml-1 text-blue-700 underline">
+                  去「我的素材」导入 →
+                </Link>
+              </div>
+            ) : (
+              <ul className="space-y-2">
+                {materials.map((m) => {
+                  const on = selectedIds.includes(m.id);
+                  return (
+                    <li key={m.id}>
+                      <button
+                        type="button"
+                        onClick={() => toggleMaterial(m.id)}
+                        className={`flex w-full items-start gap-3 rounded-xl border px-3 py-2.5 text-left ${
+                          on ? "border-blue-400 bg-blue-50" : "border-neutral-200 bg-white"
+                        }`}
+                      >
+                        <span
+                          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs ${
+                            on
+                              ? "border-blue-600 bg-blue-600 text-white"
+                              : "border-neutral-300 text-transparent"
+                          }`}
+                        >
+                          ✓
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium text-neutral-900">
+                            {m.title}
+                          </span>
+                          <span className="mt-0.5 block text-[11px] text-neutral-600">
+                            {m.charCount} 字 · {m.preview}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <p className="mt-3 text-[11px] leading-relaxed text-neutral-600">
+              最多同时附带 5 条素材，每条最多带入 6000 字。素材内容会随这条消息一起发给 AI。
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

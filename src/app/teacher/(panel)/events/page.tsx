@@ -21,9 +21,9 @@ export default function EventsPage() {
         {EVENTS.map((e) => (
           <div
             key={e.code}
-            className="flex items-center justify-between rounded-xl border border-neutral-200 bg-white px-4 py-3"
+            className="flex flex-col gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
           >
-            <div>
+            <div className="min-w-0">
               <div className="text-sm font-medium">
                 {e.code} · {e.title}
               </div>
@@ -31,11 +31,11 @@ export default function EventsPage() {
                 {e.cat} · 严重度 {e.sev}
               </div>
             </div>
-            <div className="flex gap-2">
-              <button className="rounded-lg border border-neutral-200 px-3 py-1 text-xs">
+            <div className="flex shrink-0 gap-2">
+              <button className="flex-1 rounded-lg border border-neutral-200 px-3 py-1.5 text-xs sm:flex-none">
                 编辑
               </button>
-              <button className="rounded-lg border border-neutral-200 px-3 py-1 text-xs text-neutral-500">
+              <button className="flex-1 rounded-lg border border-neutral-200 px-3 py-1.5 text-xs text-neutral-500 sm:flex-none">
                 停用
               </button>
             </div>

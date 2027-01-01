@@ -3,24 +3,30 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getSessionUserId } from "@/lib/session";
 import AppSidebar from "@/components/AppSidebar";
+import StudentTabBar from "@/components/StudentTabBar";
 import OnboardingTour from "@/components/OnboardingTour";
 
 export const dynamic = "force-dynamic";
 
 const STUDENT_LINKS = [
-  { href: "/student/chat", label: "AI 学伴", icon: "🤝" },
   { href: "/student/home", label: "学习主页", icon: "📊" },
+  { href: "/student/chat", label: "AI 学伴", icon: "🤝" },
   { href: "/student/bp", label: "BP 文档", icon: "📝" },
+  { href: "/student/materials", label: "我的素材", icon: "📚" },
   { href: "/student/records", label: "记录卡", icon: "🗂" },
   { href: "/student/coupons", label: "券商店", icon: "🎟" },
   { href: "/student/sim", label: "BP 跑机", icon: "🚀" },
   { href: "/student/archives", label: "提示词生成、交互存档", icon: "📦" },
+  { href: "/student/me", label: "我的", icon: "👤" },
 ];
 
 /**
  * 学生端独立布局（2026-12-31 三端分离）
  * 侧边栏只放学生自己的入口；底部显示当前登录学生的真实姓名与学号
  * （替换原来硬编码的「演示学生 student-demo」）。
+ *
+ * 2027-01-01 移动优先：手机端不再用顶部条 + 抽屉，改为底部 4 个 Tab
+ * （首页 / AI 学伴 / 画布 / 我的，见 StudentTabBar）；桌面端仍用左侧固定栏。
  */
 export default async function StudentLayout({
   children,
@@ -48,8 +54,10 @@ export default async function StudentLayout({
         logoutApi="/api/auth/logout"
         loginHref="/login"
         overviewHref="/"
+        hideMobileHeader
       />
-      <main className="min-w-0 flex-1 pt-14 md:ml-60 md:pt-0">{children}</main>
+      <main className="student-main min-w-0 flex-1 md:ml-60">{children}</main>
+      <StudentTabBar />
       <OnboardingTour />
     </>
   );
