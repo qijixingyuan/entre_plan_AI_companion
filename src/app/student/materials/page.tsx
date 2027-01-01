@@ -302,7 +302,7 @@ export default function MaterialsPage() {
             disabled={Boolean(busy)}
             className={`${btnBase} border-neutral-300 bg-white text-neutral-800 active:bg-neutral-50`}
           >
-            📄 文件（Word/PDF/文本）
+            📄 文档（Word/PDF）
           </button>
           <button
             type="button"
@@ -310,7 +310,7 @@ export default function MaterialsPage() {
             disabled={Boolean(busy)}
             className={`${btnBase} border-neutral-300 bg-white text-neutral-800 active:bg-neutral-50`}
           >
-            🎵 音频（录音文件）
+            🎵 音频
           </button>
           {canRecord && (
             <button
@@ -403,7 +403,7 @@ export default function MaterialsPage() {
 
         <p className="mt-3 text-xs leading-relaxed text-neutral-500">
           📌 微信聊天记录：长按消息 → 多选 → 复制，回来点「粘贴文字」；微信收藏 / 笔记截图：点「拍照 / 相册」选图；
-          手机笔记：导出为 txt / Word / PDF 后用「文件」上传。
+          手机笔记：导出为 txt / Word / PDF 后用「文档」上传。
         </p>
       </div>
 
